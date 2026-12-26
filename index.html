@@ -148,15 +148,14 @@ function recordDelivery(){
  let completedRuns=batter+extraRuns;
  let item={batter,extra:totalExtra,type,legal,wicket:hasWicket,dismissed:hasWicket?dismissed:"",dismissal:hasWicket?dismissal:""};
  if(!record(item))return;
- if(CricketScoringRules.shouldSwapEnds(completedRuns,legal,before))[state.striker,state.non]=[state.non,state.striker];
- if(hasWicket){if(dismissed===state.striker)state.striker="";else if(dismissed===state.non)state.non="";}
+ const nextBatters=CricketScoringRules.advanceBatters(state.striker,state.non,completedRuns,legal,before,hasWicket?dismissed:"");state.striker=nextBatters.striker;state.non=nextBatters.non;
  document.getElementById("deliveryBatRuns").value=0;
  document.getElementById("deliveryExtraRuns").value=0;
  document.getElementById("deliveryWicket").value="No";
  persist();if(state.syncUrl)syncNow();
 }
-function addBall(r){let before=legalCount();if(!record({batter:r,extra:0,type:"None",legal:true,wicket:false}))return;if(CricketScoringRules.shouldSwapEnds(r,true,before))[state.striker,state.non]=[state.non,state.striker];persist();if(state.syncUrl)syncNow()}
-function addExtra(type){let n=Math.max(1,+document.getElementById("extraRuns").value||1);let batter=type==="No Ball"?Math.max(0,+document.getElementById("noBallBatRuns").value||0):0;let extra=n;let before=legalCount();if(!record({batter,extra,type,wicket:false}))return;let completedRuns=type==="Wide"||type==="No Ball"?Math.max(0,n-1)+batter:n;if(CricketScoringRules.shouldSwapEnds(completedRuns,!["Wide","No Ball"].includes(type),before))[state.striker,state.non]=[state.non,state.striker];persist();if(state.syncUrl)syncNow()}
+function addBall(r){let before=legalCount();if(!record({batter:r,extra:0,type:"None",legal:true,wicket:false}))return;const nextBatters=CricketScoringRules.advanceBatters(state.striker,state.non,r,true,before,"");state.striker=nextBatters.striker;state.non=nextBatters.non;persist();if(state.syncUrl)syncNow()}
+function addExtra(type){let n=Math.max(1,+document.getElementById("extraRuns").value||1);let batter=type==="No Ball"?Math.max(0,+document.getElementById("noBallBatRuns").value||0):0;let extra=n;let before=legalCount();if(!record({batter,extra,type,wicket:false}))return;let completedRuns=type==="Wide"||type==="No Ball"?Math.max(0,n-1)+batter:n;const nextBatters=CricketScoringRules.advanceBatters(state.striker,state.non,completedRuns,!["Wide","No Ball"].includes(type),before,"");state.striker=nextBatters.striker;state.non=nextBatters.non;persist();if(state.syncUrl)syncNow()}
 function wicket(){let dismissed=document.getElementById("dismissed").value,kind=document.getElementById("dismissal").value;if(!dismissed){alert("Select dismissed batter");return}if(isFreeHitActive()&&!["Run Out","Obstructing the Field","Hit the Ball Twice"].includes(kind)){alert("Free hit: only Run Out, Obstructing the Field or Hit the Ball Twice can result in a dismissal.");return}if(!record({batter:0,extra:0,type:"None",wicket:true,dismissed,dismissal:kind}))return;if(dismissed===state.striker)state.striker="";else if(dismissed===state.non)state.non="";persist();if(state.syncUrl)syncNow();alert("Wicket recorded. Select the incoming batter as striker/non-striker and tap Save players.")}
 function undo(){let ix=state.balls.map((b,i)=>({...b,i})).reverse().find(x=>x.match===state.selectedMatch&&x.innings===+state.innings);if(!ix){alert("No delivery to undo");return}if(!confirm("Undo last delivery?"))return;state.balls.splice(ix.i,1);state.striker=ix.striker||"";state.non=ix.non||"";state.bowler=ix.bowler||state.bowler;persist()}
 function addTeam(){let v=document.getElementById("newTeam").value.trim();if(v&&!state.teams.includes(v)){state.teams.push(v);document.getElementById("newTeam").value="";persist();fillSetup()}}
