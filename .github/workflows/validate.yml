@@ -25,3 +25,5 @@ jobs:
           PY
       - name: Check JavaScript syntax
         run: node --check /tmp/app.js
+      - name: Run cricket scoring rule tests
+        run: node --test tests/*.test.js
