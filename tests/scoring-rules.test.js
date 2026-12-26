@@ -22,9 +22,9 @@ test("bowler is not credited for run out, obstructing the field or hit the ball 
 
 // Keep this workflow run aligned with the latest app-side scorecard and Undo fixes.
 
-test("batter balls faced excludes both wides and no-balls",()=>{
+test("batter balls faced excludes wides but includes no-balls",()=>{
  assert.equal(rules.batterFacedBall("Wide"),false);
- assert.equal(rules.batterFacedBall("No Ball"),false);
+ assert.equal(rules.batterFacedBall("No Ball"),true);
  for(const k of ["Legal","Bye","Leg Bye"]) assert.equal(rules.batterFacedBall(k),true);
 });
 test("bowler runs conceded exclude byes and leg-byes only",()=>{
@@ -107,3 +107,5 @@ test("legacy delivery records without legal and total fields remain scoreable",(
 test("legacy no-ball correctly consumes free hit on next legal delivery",()=>{
  assert.equal(rules.freeHitActive([{type:"No Ball"},{type:"Wide"},{type:"Legal"}]),false);
 });
+
+test("strike changes are cumulative: odd run on sixth ball cancels over-end change",()=>{assert.equal(rules.shouldSwapEnds(1,true,5),false);assert.equal(rules.shouldSwapEnds(2,true,5),true);assert.equal(rules.shouldSwapEnds(1,false,5),true);});
