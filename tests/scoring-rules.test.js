@@ -41,3 +41,24 @@ test("bowler wicket total excludes non-bowler dismissals",()=>{
  ];
  assert.equal(rules.bowlerWickets(balls),2);
 });
+
+test("sample innings reconciles team, batting, extras and bowling figures",()=>{
+ const sample=[
+  {type:"Legal",legal:true,batter:4,extra:0,total:4},
+  {type:"Wide",legal:false,batter:0,extra:2,total:2},
+  {type:"No Ball",legal:false,batter:2,extra:1,total:3},
+  {type:"Bye",legal:true,batter:0,extra:2,total:2},
+  {type:"Legal",legal:true,batter:0,extra:0,total:0,wicket:true,dismissal:"Bowled"},
+  {type:"Leg Bye",legal:true,batter:0,extra:1,total:1}
+ ];
+ assert.deepEqual(rules.inningsSummary(sample),{
+  total:12,wickets:1,legalBalls:4,batterRuns:6,extras:6,
+  bowlerRuns:9,bowlerWickets:1,batterBallsFaced:4
+ });
+});
+test("run out adds team wicket but not bowler wicket",()=>{
+ const sample=[{type:"Legal",legal:true,total:1,batter:1,extra:0,wicket:true,dismissal:"Run Out"}];
+ const summary=rules.inningsSummary(sample);
+ assert.equal(summary.wickets,1);
+ assert.equal(summary.bowlerWickets,0);
+});
