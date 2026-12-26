@@ -171,3 +171,16 @@ test("player leaderboard counts batter runs and credited wickets only",()=>{
  assert.equal(players.find(x=>x.player==="P").runs,10);
  assert.equal(players.find(x=>x.player==="Q").wickets,1);
 });
+
+test("player career stats calculate batting average strike rate and bowling economy",()=>{
+ const balls=[
+  {striker:"P",battingTeam:"A",batter:4,type:"Legal",legal:true,total:4,bowler:"Q",bowlingTeam:"B"},
+  {striker:"P",battingTeam:"A",batter:6,type:"No Ball",legal:false,extra:1,total:7,bowler:"Q",bowlingTeam:"B"},
+  {striker:"P",battingTeam:"A",batter:0,type:"Legal",legal:true,total:0,wicket:true,dismissed:"P",dismissal:"Bowled",bowler:"Q",bowlingTeam:"B"}
+ ];
+ const p=rules.tournamentStats([],balls,["A","B"],10).players.find(x=>x.player==="P");
+ const q=rules.tournamentStats([],balls,["A","B"],10).players.find(x=>x.player==="Q");
+ assert.equal(p.runs,10);assert.equal(p.balls,3);assert.equal(p.outs,1);assert.equal(p.average,10);
+ assert.equal(p.strikeRate,10/3*100);
+ assert.equal(q.bowlingRuns,11);assert.equal(q.bowlingBalls,2);assert.equal(q.wickets,1);assert.equal(q.economy,33);
+});
