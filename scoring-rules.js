@@ -16,7 +16,10 @@
  function completedRuns(type,batter,extras){
   return type==="Wide" ? extras : batter+extras;
  }
- const api={freeHitActive,freeHitDismissalAllowed,deliveryIsLegal,completedRuns,bowlerWicketCredited};
+ function batterFacedBall(type){return !["Wide","No Ball"].includes(type)}
+ function bowlerRunsConceded(ball){return ball.type==="Bye"||ball.type==="Leg Bye"?0:(ball.total||0)}
+ function bowlerWickets(deliveries){return (deliveries||[]).filter(ball=>ball.wicket&&bowlerWicketCredited(ball.dismissal)).length}
+ const api={freeHitActive,freeHitDismissalAllowed,deliveryIsLegal,completedRuns,bowlerWicketCredited,batterFacedBall,bowlerRunsConceded,bowlerWickets};
  if(typeof module!=="undefined"&&module.exports) module.exports=api;
  root.CricketScoringRules=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
