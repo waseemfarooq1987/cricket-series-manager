@@ -49,7 +49,7 @@ nav button{background:none;padding:8px 10px;font-size:11px;color:#667085}nav but
   <div class="grid grid4">
    <button onclick="addBall(0)">0</button><button onclick="addBall(1)">1</button><button onclick="addBall(2)">2</button><button onclick="addBall(3)">3</button>
    <button class="gold" onclick="addBall(4)">4</button><button class="gold" onclick="addBall(6)">6</button><button class="small" onclick="addExtra('Wide')">WIDE</button><button class="small" onclick="addExtra('No Ball')">NO BALL</button>
-   <button class="danger small" onclick="wicket()">WICKET</button><button class="small" onclick="addExtra('Bye')">BYE</button><button class="small" onclick="addExtra('Leg Bye')">LEG BYE</button><button class="small" onclick="undo()">UNDO</button>
+   <button class="small" onclick="addExtra('Bye')">BYE</button><button class="small" onclick="addExtra('Leg Bye')">LEG BYE</button><button class="small" onclick="undo()">UNDO</button>
   </div>
   <div class="row"><div style="flex:1"><label>Extras (total, incl. 1-run penalty for wide/no-ball)</label><input type="number" id="extraRuns" min="1" value="1"></div><div style="flex:1"><label>No-ball runs off bat</label><input type="number" id="noBallBatRuns" min="0" value="0"></div></div><div class="row"><div style="flex:1"><label>Wicket type</label><select id="dismissal"><option>Bowled</option><option>Caught</option><option>LBW</option><option>Run Out</option><option>Stumped</option><option>Hit Wicket</option><option>Obstructing the Field</option><option>Hit the Ball Twice</option></select></div></div>
   <label>Dismissed batter (for wicket)</label><select id="dismissed"></select>
@@ -136,9 +136,10 @@ function recordDelivery(){
  if(type==="Wide"&&batter>0){alert("Wide par batter ke runs enter nahi hote. Completed wide runs ko Extra runs mein enter karein.");return}
  if((type==="Wide"||type==="No Ball")&&batter>0&&type==="Wide"){alert("Wide par batter runs 0 hone chahiye.");return}
  if(hasWicket&&!dismissed){alert("Please select the dismissed batter.");return}
+ if(hasWicket&&![state.striker,state.non].includes(dismissed)){alert("Select the striker or non-striker as the dismissed batter.");return}
  if(hasWicket&&isFreeHitActive()&&![ "Run Out","Obstructing the Field","Hit the Ball Twice"].includes(dismissal)){alert("Free Hit: only Run Out, Obstructing the Field or Hit the Ball Twice are allowed.");return}
  if(hasWicket&&dismissal==="Run Out"&&![state.striker,state.non].includes(dismissed)){alert("Dismissed batter must be the striker or non-striker.");return}
- if(type==="Wide"&&hasWicket&&!["Run Out","Obstructing the Field"].includes(dismissal)){alert("On a Wide, only Run Out or Obstructing the Field can be recorded in this scorer.");return}
+ if(type==="Wide"&&hasWicket&&["Bowled","Caught","LBW","Hit Wicket"].includes(dismissal)){alert("This dismissal is not available on a Wide. Stumped, Run Out, Obstructing the Field or Hit the Ball Twice may be recorded.");return}
  if(type==="No Ball"&&hasWicket&&!["Run Out","Obstructing the Field","Hit the Ball Twice"].includes(dismissal)){alert("On a No-ball, only Run Out, Obstructing the Field or Hit the Ball Twice can be recorded in this scorer.");return}
  let before=legalCount(),legal=!["Wide","No Ball"].includes(type);
  let penalty=(type==="Wide"||type==="No Ball")?1:0;
