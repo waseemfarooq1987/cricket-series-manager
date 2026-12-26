@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#14243a"><link rel="manifest" href="manifest.webmanifest"><title>Cricket Series Manager</title>
+<style>
+:root{--navy:#14243a;--blue:#1f4e78;--gold:#f4b400;--bg:#f3f6fa;--card:#fff;--muted:#667085;--green:#16834a;--red:#c62828}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#182230;padding-bottom:84px}
+header{background:linear-gradient(135deg,#14243a,#1f4e78);color:#fff;padding:20px 16px 18px;border-radius:0 0 22px 22px}
+header h1{font-size:21px;margin:0 0 4px}header p{margin:0;color:#d9e6f5;font-size:12px}
+main{max-width:760px;margin:auto;padding:14px}
+.card{background:var(--card);border-radius:16px;padding:15px;margin:0 0 13px;box-shadow:0 3px 14px #1b36540c}
+.row{display:flex;gap:10px;align-items:center}.between{justify-content:space-between}.muted{color:var(--muted);font-size:12px}.score{font-size:38px;font-weight:800;letter-spacing:-1px}.pill{font-size:11px;border-radius:30px;padding:5px 9px;background:#e8f5ed;color:var(--green);font-weight:700}
+h2{font-size:16px;margin:0 0 12px}label{display:block;font-size:12px;color:var(--muted);margin:8px 0 5px}
+input,select{width:100%;padding:12px;border:1px solid #d6dde7;border-radius:10px;background:#fff;font-size:15px;color:#182230}
+button{border:0;border-radius:12px;padding:13px 10px;font-weight:750;font-size:15px;background:#eaf0f7;color:var(--navy);cursor:pointer}
+button:active{transform:scale(.98)}button.primary{background:var(--navy);color:#fff}button.gold{background:var(--gold);color:#182230}button.danger{background:#fde8e7;color:#a51f1a}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.grid4{grid-template-columns:repeat(4,1fr)}
+.grid button{min-height:53px;font-size:18px}.grid button.small{font-size:12px}
+.tabs{display:flex;gap:6px;overflow:auto;padding:3px 0 12px}.tabs button{white-space:nowrap;padding:10px 13px;font-size:13px}.tabs button.active{background:var(--gold)}
+.statgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.stat{background:#f5f7fa;border-radius:12px;padding:10px}.stat b{display:block;font-size:20px}.stat span{font-size:11px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px 6px;border-bottom:1px solid #edf0f4}th{color:var(--muted);font-size:11px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e4e8ef;display:flex;justify-content:space-around;padding:9px 4px calc(9px + env(safe-area-inset-bottom));z-index:5}
+nav button{background:none;padding:8px 10px;font-size:11px;color:#667085}nav button.active{color:#14243a;background:#edf2f8}
+.hidden{display:none!important}.notice{padding:10px;border-radius:10px;background:#fff7df;color:#735500;font-size:12px}
+.ball{font-size:12px;background:#edf2f8;border-radius:7px;padding:6px 8px;display:inline-block;margin:3px}
+.sync{font-size:11px;font-weight:700}.sync.ok{color:var(--green)}.sync.pending{color:#a66a00}
+@media(min-width:600px){.statgrid{grid-template-columns:repeat(4,1fr)}}
+</style></head><body>
+<header><div class="row between"><div><h1>🏏 Cricket Series Manager</h1><p>NaharI Ka Naka Mandal Cricket Cup-II • 10 overs</p></div><span class="pill" id="syncBadge">OFFLINE READY</span></div></header>
+<main>
+<section id="live">
+ <div class="card">
+  <div class="row between"><div><div class="muted" id="matchTitle">NKN Tigers vs Jaipur Superkings</div><div class="score" id="score">0/0</div><div class="muted" id="overs">0.0 / 10 overs</div></div><div style="text-align:right"><span class="pill" id="inningsPill">1st INNINGS</span><div class="muted" style="margin-top:8px">Target <b id="target">—</b></div><div class="muted">CRR <b id="rr">0.00</b></div></div></div>
+  <div class="statgrid" style="margin-top:12px"><div class="stat"><span>Striker</span><b id="strikerStat">—</b></div><div class="stat"><span>Non-striker</span><b id="nonStat">—</b></div><div class="stat"><span>Bowler</span><b id="bowlerStat">—</b></div><div class="stat"><span>Runs needed</span><b id="need">—</b></div></div>
+ </div>
+ <div class="card"><h2>Match setup / current players</h2>
+  <div class="row"><div style="flex:1"><label>Match</label><select id="matchSelect"></select></div><div style="width:95px"><label>Innings</label><select id="innings"><option value="1">1st</option><option value="2">2nd</option></select></div></div>
+  <div class="row"><div style="flex:1"><label>Striker</label><select id="striker"></select></div><div style="flex:1"><label>Non-striker</label><select id="non"></select></div></div>
+  <label>Current bowler</label><select id="bowler"></select>
+  <div class="row"><button class="primary" style="flex:1" onclick="savePlayers()">Save players</button><button onclick="newInnings()">Start / reset innings</button></div>
+ </div>
+ <div class="card"><h2>Record next delivery</h2><div class="muted" style="margin-bottom:9px">Tap the outcome. For wicket, select dismissal and batter below first.</div>
+  <div class="grid grid4">
+   <button onclick="addBall(0)">0</button><button onclick="addBall(1)">1</button><button onclick="addBall(2)">2</button><button onclick="addBall(3)">3</button>
+   <button class="gold" onclick="addBall(4)">4</button><button class="gold" onclick="addBall(6)">6</button><button class="small" onclick="addExtra('Wide')">WIDE</button><button class="small" onclick="addExtra('No Ball')">NO BALL</button>
+   <button class="danger small" onclick="wicket()">WICKET</button><button class="small" onclick="addExtra('Bye')">BYE</button><button class="small" onclick="addExtra('Leg Bye')">LEG BYE</button><button class="small" onclick="undo()">UNDO</button>
+  </div>
+  <div class="row"><div style="flex:1"><label>Extra runs (wide/no-ball/bye/leg-bye)</label><input type="number" id="extraRuns" min="1" value="1"></div><div style="flex:1"><label>Wicket type</label><select id="dismissal"><option>Bowled</option><option>Caught</option><option>LBW</option><option>Run Out</option><option>Stumped</option><option>Hit Wicket</option></select></div></div>
+  <label>Dismissed batter (for wicket)</label><select id="dismissed"></select>
+  <div class="notice" style="margin-top:10px">Scoring rule: wides/no-balls are not legal balls. Byes/leg-byes count as legal balls. For accuracy, update striker/non-striker/bowler after a wicket or over if needed.</div>
+ </div>
+ <div class="card"><h2>Current over</h2><div id="thisOver" class="muted">No deliveries yet</div></div>
+</section>
+<section id="scorecards" class="hidden"><div class="card"><h2>Batting scorecard</h2><div id="batTable"></div></div><div class="card"><h2>Bowling scorecard</h2><div id="bowlTable"></div></div><div class="card"><h2>Over-by-over</h2><div id="overTable"></div></div></section>
+<section id="series" class="hidden"><div class="card"><h2>Series leaderboard</h2><div id="leaderboard"></div></div><div class="card"><h2>Match results</h2><div id="results"></div></div></section>
+<section id="setup" class="hidden"><div class="card"><h2>Create fixture</h2><div class="row"><div style="flex:1"><label>Match ID</label><input id="fixtureId" placeholder="M02"></div><div style="flex:1"><label>Overs</label><input id="fixtureOvers" type="number" value="10" min="1" max="50"></div></div><label>Team A</label><select id="fixtureA"></select><label>Team B</label><select id="fixtureB"></select><button class="primary" style="width:100%;margin-top:8px" onclick="addFixture()">Create match fixture</button></div>
+ <div class="card"><h2>Teams & players</h2><p class="muted">Starter roster from today's match is preloaded. Add more teams/players as needed.</p><label>New team name</label><input id="newTeam" placeholder="e.g. Jaipur Warriors"><button class="primary" style="width:100%;margin-top:8px" onclick="addTeam()">Add team</button><label>New player name</label><input id="newPlayer" placeholder="Player name"><label>Team</label><select id="newPlayerTeam"></select><button class="primary" style="width:100%;margin-top:8px" onclick="addPlayer()">Add player</button><div id="roster" style="margin-top:12px"></div></div>
+ <div class="card"><h2>Google Sheets sync</h2><p class="muted">Paste your deployed Apps Script Web App URL here. Until connected, data remains saved on this phone.</p><input id="syncUrl" placeholder="https://script.google.com/macros/s/.../exec"><button class="primary" style="width:100%;margin-top:8px" onclick="saveSyncUrl()">Save sync URL</button><button style="width:100%;margin-top:8px" onclick="syncNow()">Sync now</button><div class="muted" id="syncStatus" style="margin-top:8px"></div></div></section>
+</main>
+<nav><button class="active" onclick="tab('live',this)">🏏 Live</button><button onclick="tab('scorecards',this)">📋 Scorecard</button><button onclick="tab('series',this)">🏆 Series</button><button onclick="tab('setup',this)">⚙ Setup</button></nav>
+<script>
+const initial={
+ teams:["NKN Tigers","Jaipur Superkings"],
+ players:[
+ ["Guddu","NKN Tigers"],["Arsh","NKN Tigers"],["Aman","NKN Tigers"],["Sonu","NKN Tigers"],["Javed","NKN Tigers"],["Qasim","NKN Tigers"],["Tahir","NKN Tigers"],["Yohan","NKN Tigers"],["Shahrukh","NKN Tigers"],["Nasir","NKN Tigers"],["Farhn","NKN Tigers"],
+ ["Sahil","Jaipur Superkings"],["Sohail","Jaipur Superkings"],["Ayan","Jaipur Superkings"],["Nadeem","Jaipur Superkings"],["Aarav","Jaipur Superkings"],["TT Bhai","Jaipur Superkings"],["Mahir","Jaipur Superkings"],["Wasim","Jaipur Superkings"],["Ejaj","Jaipur Superkings"],["Dabba","Jaipur Superkings"],
+ ["Dummy 1","NKN Tigers"],["Dummy 2","Jaipur Superkings"]
+ ],
+ matches:[{id:"M01",a:"NKN Tigers",b:"Jaipur Superkings",overs:10,result:"NKN Tigers won by 29 runs",completed:true,summary:"NKN Tigers 107 all out (9.1 ov); Jaipur Superkings 78/8 (10 ov)"}],
+ innings:1, striker:"Guddu",non:"Arsh",bowler:"Dummy 1",balls:[],target:null,battingTeam:"NKN Tigers",bowlingTeam:"Jaipur Superkings",selectedMatch:"M01",savedInnings:{},syncUrl:""
+};
+let state=JSON.parse(localStorage.getItem("cricketManager")||"null")||initial;
+function persist(){localStorage.setItem("cricketManager",JSON.stringify(state));updateSyncBadge();render()}
+function current(){return state.balls.filter(x=>x.match===state.selectedMatch&&x.innings===+state.innings)}
+function legalCount(){return current().filter(x=>x.legal).length}
+function total(){return current().reduce((a,b)=>a+b.total,0)}
+function wickets(){return current().filter(x=>x.wicket).length}
+function overs(){let n=legalCount();return Math.floor(n/6)+"."+n%6}
+function playerSelect(id,team){let el=document.getElementById(id);let arr=state.players.filter(p=>!team||p[1]===team).map(p=>p[0]);el.innerHTML=arr.map(x=>`<option>${x}</option>`).join("")}
+function fillSetup(){
+ let ms=document.getElementById("matchSelect");ms.innerHTML=state.matches.map(m=>`<option value="${m.id}">${m.id}: ${m.a} vs ${m.b}</option>`).join("");ms.value=state.selectedMatch;
+ let m=state.matches.find(x=>x.id===state.selectedMatch)||state.matches[0];state.battingTeam=+state.innings===1?m.a:m.b;state.bowlingTeam=+state.innings===1?m.b:m.a;
+ playerSelect("striker",state.battingTeam);playerSelect("non",state.battingTeam);playerSelect("dismissed",state.battingTeam);playerSelect("bowler",state.bowlingTeam);
+ document.getElementById("striker").value=state.striker;document.getElementById("non").value=state.non;document.getElementById("bowler").value=state.bowler;
+ document.getElementById("innings").value=state.innings;
+ document.getElementById("newPlayerTeam").innerHTML=state.teams.map(t=>`<option>${t}</option>`).join("");\n document.getElementById("fixtureA").innerHTML=state.teams.map(t=>`<option>${t}</option>`).join("");document.getElementById("fixtureB").innerHTML=state.teams.map(t=>`<option>${t}</option>`).join("");
+ document.getElementById("syncUrl").value=state.syncUrl||"";
+ renderRoster();
+}
+function savePlayers(){state.striker=document.getElementById("striker").value;state.non=document.getElementById("non").value;state.bowler=document.getElementById("bowler").value;state.innings=+document.getElementById("innings").value;let m=state.matches.find(x=>x.id===state.selectedMatch);state.battingTeam=state.innings===1?m.a:m.b;state.bowlingTeam=state.innings===1?m.b:m.a;persist()}
+function newInnings(){if(!confirm("Start a fresh innings for this match? Existing delivery history will remain."))return;state.innings=+document.getElementById("innings").value;state.striker=document.getElementById("striker").value;state.non=document.getElementById("non").value;state.bowler=document.getElementById("bowler").value;persist()}
+function record(obj){obj.match=state.selectedMatch;obj.innings=+state.innings;obj.striker=state.striker;obj.non=state.non;obj.bowler=state.bowler;obj.battingTeam=state.battingTeam;obj.bowlingTeam=state.bowlingTeam;obj.total=(obj.batter||0)+(obj.extra||0);obj.legal=!["Wide","No Ball"].includes(obj.type);obj.wicket=!!obj.wicket;state.balls.push(obj);persist();if(state.syncUrl)syncNow()}
+function addBall(r){record({batter:r,extra:0,type:"None",legal:true,wicket:false});if(r%2===1)[state.striker,state.non]=[state.non,state.striker];if(legalCount()%6===0)[state.striker,state.non]=[state.non,state.striker];persist()}
+function addExtra(type){let n=Math.max(1,+document.getElementById("extraRuns").value||1);let batter=0,extra=n;if(type==="No Ball"){batter=0;extra=n;}if(type==="Bye"||type==="Leg Bye"){}record({batter,extra,type,wicket:false});if((type==="Bye"||type==="Leg Bye")&&n%2===1)[state.striker,state.non]=[state.non,state.striker];persist()}
+function wicket(){let dismissed=document.getElementById("dismissed").value;if(!dismissed){alert("Select dismissed batter");return}record({batter:0,extra:0,type:"None",wicket:true,dismissed,dismissal:document.getElementById("dismissal").value});if(dismissed===state.striker)state.striker="";else if(dismissed===state.non)state.non="";persist();alert("Wicket recorded. Select the incoming batter as striker/non-striker and tap Save players.")}
+function undo(){let ix=state.balls.map((b,i)=>({...b,i})).reverse().find(x=>x.match===state.selectedMatch&&x.innings===+state.innings);if(!ix){alert("No delivery to undo");return}if(!confirm("Undo last delivery?"))return;state.balls.splice(ix.i,1);persist()}
+function addFixture(){let id=document.getElementById("fixtureId").value.trim()||("M"+String(state.matches.length+1).padStart(2,"0")),a=document.getElementById("fixtureA").value,b=document.getElementById("fixtureB").value,o=Math.max(1,+document.getElementById("fixtureOvers").value||10);if(a===b){alert("Select two different teams");return}if(state.matches.some(m=>m.id===id)){alert("Match ID already exists");return}state.matches.push({id,a,b,overs:o,result:"",completed:false,summary:"Fixture scheduled"});state.selectedMatch=id;state.innings=1;fillSetup();persist();alert("Fixture created")}
+function addTeam(){let v=document.getElementById("newTeam").value.trim();if(v&&!state.teams.includes(v)){state.teams.push(v);persist();fillSetup()}}
+function addPlayer(){let v=document.getElementById("newPlayer").value.trim(),t=document.getElementById("newPlayerTeam").value;if(v&&!state.players.some(p=>p[0]===v&&p[1]===t)){state.players.push([v,t]);document.getElementById("newPlayer").value="";persist();fillSetup()}}
+function renderRoster(){document.getElementById("roster").innerHTML=state.teams.map(t=>`<h3 style="font-size:13px">${t}</h3><div class="muted">${state.players.filter(p=>p[1]===t).map(p=>p[0]).join(" • ")}</div>`).join("")}
+function tab(id,btn){document.querySelectorAll("main>section").forEach(x=>x.classList.add("hidden"));document.getElementById(id).classList.remove("hidden");document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));btn.classList.add("active");render()}
+function render(){
+ let arr=current(),runs=total(),w=wickets(),lb=legalCount(),m=state.matches.find(x=>x.id===state.selectedMatch);
+ document.getElementById("matchTitle").textContent=m?m.a+" vs "+m.b:"Match";document.getElementById("score").textContent=runs+"/"+w;document.getElementById("overs").textContent=overs()+" / "+(m?.overs||10)+" overs";document.getElementById("inningsPill").textContent=state.innings+"nd INNINGS";document.getElementById("target").textContent=state.target||"—";document.getElementById("rr").textContent=lb?(runs/(lb/6)).toFixed(2):"0.00";document.getElementById("need").textContent=state.target?Math.max(0,state.target-runs):"—";
+ document.getElementById("strikerStat").textContent=state.striker||"Select incoming";document.getElementById("nonStat").textContent=state.non||"Select batter";document.getElementById("bowlerStat").textContent=state.bowler||"Select bowler";
+ document.getElementById("thisOver").innerHTML=arr.slice().reverse().slice(0,6).reverse().map(b=>`<span class="ball">${b.wicket?"W":b.type==="Wide"?"Wd":b.type==="No Ball"?"Nb":b.total}</span>`).join("")||"No deliveries yet";
+ document.getElementById("batTable").innerHTML=battingTable(arr);document.getElementById("bowlTable").innerHTML=bowlingTable(arr);document.getElementById("overTable").innerHTML=overTable(arr);document.getElementById("leaderboard").innerHTML=leaderTable();document.getElementById("results").innerHTML=state.matches.map(x=>`<p><b>${x.id}: ${x.a} vs ${x.b}</b><br><span class="muted">${x.summary||"Fixture pending"} ${x.result||""}</span></p>`).join("");
+}
+function battingTable(arr){let names=[...new Set(arr.map(x=>x.striker))];if(!names.length)return"Awaiting deliveries";return `<table><tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr>${names.map(n=>{let a=arr.filter(x=>x.striker===n),r=a.reduce((s,x)=>s+(x.batter||0),0),b=a.filter(x=>!["Wide"].includes(x.type)).length,f=a.filter(x=>x.batter===4).length,s=a.filter(x=>x.batter===6).length;return `<tr><td>${n}</td><td>${r}</td><td>${b}</td><td>${f}</td><td>${s}</td><td>${b?(r/b*100).toFixed(1):"0.0"}</td></tr>`}).join("")}</table>`}
+function bowlingTable(arr){let names=[...new Set(arr.map(x=>x.bowler))];if(!names.length)return"Awaiting deliveries";return `<table><tr><th>Bowler</th><th>O</th><th>R</th><th>W</th><th>Econ</th></tr>${names.map(n=>{let a=arr.filter(x=>x.bowler===n),legal=a.filter(x=>x.legal).length,r=a.reduce((s,x)=>s+(x.type==="Bye"||x.type==="Leg Bye"?0:x.total),0),w=a.filter(x=>x.wicket&&!["Run Out","Retired Hurt","Retired Out"].includes(x.dismissal)).length;return `<tr><td>${n}</td><td>${Math.floor(legal/6)}.${legal%6}</td><td>${r}</td><td>${w}</td><td>${legal?(r/(legal/6)).toFixed(2):"0.00"}</td></tr>`}).join("")}</table>`}
+function overTable(arr){let groups={};arr.forEach(x=>{let o=Math.floor((arr.slice(0,arr.indexOf(x)).filter(y=>y.legal).length)/6)+1;groups[o]=(groups[o]||[]);groups[o].push(x)});return Object.keys(groups).map(o=>`<p><b>Over ${o}:</b> ${groups[o].map(x=>x.wicket?"W":x.type==="Wide"?"Wd":x.type==="No Ball"?"Nb":x.total).join(" · ")} <span class="muted">(${groups[o].reduce((s,x)=>s+x.total,0)} runs)</span></p>`).join("")||"No overs yet"}
+function leaderTable(){let names=[...new Set(state.balls.map(x=>x.striker))];let data=names.map(n=>({n,r:state.balls.filter(x=>x.striker===n).reduce((s,x)=>s+(x.batter||0),0),f:state.balls.filter(x=>x.striker===n&&x.batter===4).length,s:state.balls.filter(x=>x.striker===n&&x.batter===6).length,w:state.balls.filter(x=>x.dismissed===n).length})).sort((a,b)=>b.r-a.r);return data.length?`<table><tr><th>Player</th><th>Runs</th><th>4s</th><th>6s</th><th>Out</th></tr>${data.map(x=>`<tr><td>${x.n}</td><td>${x.r}</td><td>${x.f}</td><td>${x.s}</td><td>${x.w}</td></tr>`).join("")}</table>`:"Series stats appear after scoring"}
+function saveSyncUrl(){state.syncUrl=document.getElementById("syncUrl").value.trim();persist();alert("Sync URL saved")}
+function updateSyncBadge(){let el=document.getElementById("syncBadge");if(!el)return;el.textContent=state.syncUrl?"SYNC ENABLED":"OFFLINE READY";el.className="pill"}
+async function syncNow(){if(!state.syncUrl){alert("Add your Apps Script Web App URL first.");return}let status=document.getElementById("syncStatus");status.textContent="Syncing…";try{let res=await fetch(state.syncUrl,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"append",balls:state.balls,teams:state.teams,players:state.players,matches:state.matches})});let j=await res.json();status.textContent=j.ok?"Synced successfully":"Sync response received; check deployment permissions";}catch(e){status.textContent="Sync failed or offline. Data remains saved on this phone."}}
+document.getElementById("matchSelect").addEventListener("change",e=>{state.selectedMatch=e.target.value;state.innings=1;fillSetup();persist()});
+document.getElementById("innings").addEventListener("change",e=>{state.innings=+e.target.value;fillSetup();persist()});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(()=>{});
+fillSetup();render();updateSyncBadge();
+</script></body></html>
