@@ -124,9 +124,28 @@ function fillSetup(){
  renderRoster();
  renderFixtures();
 }
-function savePlayers(){state.striker=document.getElementById("striker").value;state.non=document.getElementById("non").value;state.bowler=document.getElementById("bowler").value;state.innings=+document.getElementById("innings").value;let m=state.matches.find(x=>x.id===state.selectedMatch);state.battingTeam=state.innings===1?m.a:m.b;state.bowlingTeam=state.innings===1?m.b:m.a;persist()}
+function savePlayers(){
+ state.striker=document.getElementById("striker").value;state.non=document.getElementById("non").value;
+ const chosenBowler=document.getElementById("bowler").value,matchCfg=state.matches.find(x=>x.id===state.selectedMatch),maxOvers=matchCfg?.overs||state.defaultOvers||10;
+ const check=CricketScoringRules.bowlerCanStartOver(current(),chosenBowler,maxOvers);
+ if(chosenBowler&&chosenBowler!==state.bowler&&!check.allowed){alert(check.reason);document.getElementById("bowler").value=state.bowler;return}
+ state.bowler=chosenBowler;state.innings=+document.getElementById("innings").value;
+ state.battingTeam=state.innings===1?matchCfg.a:matchCfg.b;state.bowlingTeam=state.innings===1?matchCfg.b:matchCfg.a;persist()
+}
+function refreshMatchProgress(){
+ const m=state.matches.find(x=>x.id===state.selectedMatch);if(!m)return;
+ const first=state.balls.filter(x=>x.match===m.id&&x.innings===1),second=state.balls.filter(x=>x.match===m.id&&x.innings===2);
+ const a=CricketScoringRules.inningsSummary(first),b=CricketScoringRules.inningsSummary(second),limit=m.overs||state.defaultOvers||10;
+ m.innings1Total=a.total;m.target=a.total+1;
+ if(second.length){
+  const status=CricketScoringRules.chaseStatus(a.total,b.total,b.wickets,b.legalBalls,limit);
+  if(status.complete){m.completed=true;m.result=status.result;m.summary=m.a+" "+a.total+"/"+a.wickets+"; "+m.b+" "+b.total+"/"+b.wickets+" ("+Math.floor(b.legalBalls/6)+"."+b.legalBalls%6+" ov)";}
+  else if(m.completed&&m.result&&m.innings1Total!==a.total)m.completed=false;
+ }
+ state.target=state.innings===2?m.target:null;
+}
 function newInnings(){if(!confirm("Start a fresh innings for this match? Existing delivery history will remain."))return;state.innings=+document.getElementById("innings").value;let m=state.matches.find(x=>x.id===state.selectedMatch);if(!m){alert("Please select a match first.");return}state.battingTeam=state.innings===1?m.a:m.b;state.bowlingTeam=state.innings===1?m.b:m.a;state.striker="";state.non="";state.bowler="";playerSelect("striker",state.battingTeam);playerSelect("non",state.battingTeam);playerSelect("dismissed",state.battingTeam);playerSelect("deliveryDismissed",state.battingTeam);playerSelect("bowler",state.bowlingTeam);state.striker=document.getElementById("striker").value;state.non=document.getElementById("non").value;state.bowler=document.getElementById("bowler").value;persist()}
-function record(obj){let matchCfg=state.matches.find(m=>m.id===state.selectedMatch);if(!state.striker||!state.non||!state.bowler){alert("Please select striker, non-striker and bowler before scoring.");return false}if(state.striker===state.non){alert("Striker and non-striker must be different players.");return false}if(!CricketScoringRules.inningsCanContinue(wickets(),legalCount(),matchCfg?.overs||state.defaultOvers||10)){alert("This innings is complete. No more deliveries can be recorded.");return false}obj.match=state.selectedMatch;obj.innings=+state.innings;obj.striker=state.striker;obj.non=state.non;obj.bowler=state.bowler;obj.battingTeam=state.battingTeam;obj.bowlingTeam=state.bowlingTeam;obj.total=(obj.batter||0)+(obj.extra||0);obj.legal=!["Wide","No Ball"].includes(obj.type);obj.wicket=!!obj.wicket;state.balls.push(obj);return true}
+function record(obj){let matchCfg=state.matches.find(m=>m.id===state.selectedMatch);if(!state.striker||!state.non||!state.bowler){alert("Please select striker, non-striker and bowler before scoring.");return false}if(state.striker===state.non){alert("Striker and non-striker must be different players.");return false}if(!CricketScoringRules.inningsCanContinue(wickets(),legalCount(),matchCfg?.overs||state.defaultOvers||10)){alert("This innings is complete. No more deliveries can be recorded.");return false}if(state.innings===2){const firstRuns=CricketScoringRules.inningsSummary(state.balls.filter(x=>x.match===state.selectedMatch&&x.innings===1)).total;if(total()>firstRuns){alert("Target already achieved. Innings is complete.");return false}}const bowlingCheck=CricketScoringRules.bowlerCanStartOver(current(),state.bowler,matchCfg?.overs||state.defaultOvers||10);if(!bowlingCheck.allowed){alert(bowlingCheck.reason);return false}obj.match=state.selectedMatch;obj.innings=+state.innings;obj.striker=state.striker;obj.non=state.non;obj.bowler=state.bowler;obj.battingTeam=state.battingTeam;obj.bowlingTeam=state.bowlingTeam;obj.total=(obj.batter||0)+(obj.extra||0);obj.legal=!["Wide","No Ball"].includes(obj.type);obj.wicket=!!obj.wicket;state.balls.push(obj);refreshMatchProgress();return true}
 function recordDelivery(){
  let type=document.getElementById("deliveryType").value;
  let batter=Math.max(0,Math.min(6,+document.getElementById("deliveryBatRuns").value||0));
@@ -180,7 +199,7 @@ function render(){
  document.getElementById("freeHitStatus").textContent=isFreeHitActive()?"FREE HIT ACTIVE — next legal delivery":"Free hit: No";
  let maxOvers=m?.overs||state.defaultOvers||10,complete=w>=10||lb>=maxOvers*6;
  document.getElementById("inningsStatus").textContent=complete?(w>=10?"INNINGS COMPLETE — 10 wickets down":"INNINGS COMPLETE — overs limit reached"):"Innings in progress";
- document.getElementById("matchTitle").textContent=m?(m.round?m.round+" • ":"")+m.a+" vs "+m.b:"Match";document.getElementById("score").textContent=runs+"/"+w;document.getElementById("overs").textContent=overs()+" / "+(m?.overs||state.defaultOvers||10)+" overs";document.getElementById("inningsPill").textContent=state.innings+"nd INNINGS";document.getElementById("target").textContent=state.target||"—";document.getElementById("rr").textContent=lb?(runs/(lb/6)).toFixed(2):"0.00";document.getElementById("need").textContent=state.target?Math.max(0,state.target-runs):"—";
+ document.getElementById("matchTitle").textContent=m?(m.round?m.round+" • ":"")+m.a+" vs "+m.b:"Match";document.getElementById("score").textContent=runs+"/"+w;document.getElementById("overs").textContent=overs()+" / "+(m?.overs||state.defaultOvers||10)+" overs";document.getElementById("inningsPill").textContent=state.innings+"nd INNINGS";refreshMatchProgress();document.getElementById("target").textContent=state.target||"—";document.getElementById("rr").textContent=lb?(runs/(lb/6)).toFixed(2):"0.00";document.getElementById("need").textContent=state.target?Math.max(0,state.target-runs):"—";
  document.getElementById("strikerStat").textContent=state.striker||"Select incoming";document.getElementById("nonStat").textContent=state.non||"Select batter";document.getElementById("bowlerStat").textContent=state.bowler||"Select bowler";
  document.getElementById("thisOver").innerHTML=CricketScoringRules.currentOverDeliveries(arr).map(b=>`<span class="ball">${b.wicket?"W":b.type==="Wide"?"Wd":b.type==="No Ball"?"Nb":b.total}</span>`).join("")||"No deliveries yet";
  document.getElementById("batTable").innerHTML=battingTable(arr);document.getElementById("bowlTable").innerHTML=bowlingTable(arr);document.getElementById("overTable").innerHTML=overTable(arr);document.getElementById("leaderboard").innerHTML=leaderTable();document.getElementById("results").innerHTML=state.matches.map(x=>`<p><b>${x.id}: ${x.a} vs ${x.b}</b><br><span class="muted">${x.summary||"Fixture pending"} ${x.result||""}</span></p>`).join("");renderFixtures();
