@@ -22,3 +22,13 @@ Do not replace or redeploy the currently working Google Apps Script yet. The cur
 1. Keep using the current live app for real scoring.
 2. Review/test this branch in a separate preview before merging.
 3. Only after the app and data migration are verified should the branch be merged to `main` and any Apps Script deployment be changed.
+
+
+MULTI-TOURNAMENT ARCHIVE (TEST BRANCH)
+- Existing phone data is migrated into the first tournament archive automatically.
+- Create separate tournaments from Setup > Tournament archive.
+- New tournaments copy the current team/player roster for convenience, but start with no fixtures or delivery records.
+- Each tournament stores its own teams, players, fixtures, ball-by-ball records, settings and player details.
+- Archive locks scoring and roster/fixture/settings edits. Reopen an archived tournament in read-only mode, then use Reactivate selected to continue scoring.
+- Tournament archives remain in this phone's local storage and are included in the JSON full backup. They are not yet a separately browsable Google Sheets tab.
+- Do not clear browser/app storage without downloading a full backup first.
