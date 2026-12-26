@@ -32,3 +32,13 @@ MULTI-TOURNAMENT ARCHIVE (TEST BRANCH)
 - Archive locks scoring and roster/fixture/settings edits. Reopen an archived tournament in read-only mode, then use Reactivate selected to continue scoring.
 - Tournament archives remain in this phone's local storage and are included in the JSON full backup. They are not yet a separately browsable Google Sheets tab.
 - Do not clear browser/app storage without downloading a full backup first.
+
+
+TOURNAMENT-WISE GOOGLE SHEETS ARCHIVE (TEST BRANCH)
+- The upgraded app sends every locally stored tournament using action=syncTournaments.
+- Apps Script writes each tournament to its own Archive_<id>_Meta, _State, _Roster, _Fixtures and _Deliveries tabs, plus a Tournament Archive index.
+- Existing legacy tabs (AppData, Tournament, Teams, Players, Fixtures, Deliveries) are not touched by the new archive action.
+- Full state JSON is chunked across cells to avoid the Google Sheets 50,000-character single-cell limit.
+- The app can list cloud archives and restore one tournament to local storage without deleting other local tournaments.
+- To enable this feature, Code.gs must be manually copied into the Apps Script project and deployed as a NEW version of the web app. This repository change alone does not change the currently deployed endpoint.
+- Test on a copied Google Sheet and a separate Apps Script deployment first. Never test this against the only live data copy.
