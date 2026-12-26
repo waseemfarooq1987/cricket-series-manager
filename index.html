@@ -51,11 +51,10 @@ nav button{background:none;padding:8px 10px;font-size:11px;color:#667085}nav but
 </section>
 <section id="scorecards" class="hidden"><div class="card"><h2>Batting scorecard</h2><div id="batTable"></div></div><div class="card"><h2>Bowling scorecard</h2><div id="bowlTable"></div></div><div class="card"><h2>Over-by-over</h2><div id="overTable"></div></div></section>
 <section id="series" class="hidden"><div class="card"><h2>Series leaderboard</h2><div id="leaderboard"></div></div><div class="card"><h2>Match results</h2><div id="results"></div></div></section>
-<section id="setup" class="hidden"><div class="card"><h2>Create fixture</h2><div class="row"><div style="flex:1"><label>Match ID</label><input id="fixtureId" placeholder="M02"></div><div style="flex:1"><label>Overs</label><input id="fixtureOvers" type="number" value="10" min="1" max="50"></div></div><label>Team A</label><select id="fixtureA"></select><label>Team B</label><select id="fixtureB"></select><button class="primary" style="width:100%;margin-top:8px" onclick="addFixture()">Create match fixture</button></div>
- <div class="card"><h2>Teams & players</h2><p class="muted">Starter roster from today's match is preloaded. Add more teams/players as needed.</p><label>New team name</label><input id="newTeam" placeholder="e.g. Jaipur Warriors"><button class="primary" style="width:100%;margin-top:8px" onclick="addTeam()">Add team</button><label>New player name</label><input id="newPlayer" placeholder="Player name"><label>Team</label><select id="newPlayerTeam"></select><button class="primary" style="width:100%;margin-top:8px" onclick="addPlayer()">Add player</button><div id="roster" style="margin-top:12px"></div></div>
+<section id="setup" class="hidden"><div class="card"><h2>Teams & players</h2><p class="muted">Starter roster from today's match is preloaded. Add more teams/players as needed.</p><label>New team name</label><input id="newTeam" placeholder="e.g. Jaipur Warriors"><button class="primary" style="width:100%;margin-top:8px" onclick="addTeam()">Add team</button><label>New player name</label><input id="newPlayer" placeholder="Player name"><label>Team</label><select id="newPlayerTeam"></select><button class="primary" style="width:100%;margin-top:8px" onclick="addPlayer()">Add player</button><div id="roster" style="margin-top:12px"></div></div>
  <div class="card"><h2>Google Sheets sync</h2><p class="muted">Paste your deployed Apps Script Web App URL here. Until connected, data remains saved on this phone.</p><input id="syncUrl" placeholder="https://script.google.com/macros/s/.../exec"><button class="primary" style="width:100%;margin-top:8px" onclick="saveSyncUrl()">Save sync URL</button><button style="width:100%;margin-top:8px" onclick="syncNow()">Sync now</button><div class="muted" id="syncStatus" style="margin-top:8px"></div></div></section>
 </main>
-<nav><button class="active" onclick="tab('live',this)">🏏 Live</button><button onclick="tab('scorecards',this)">📋 Scorecard</button><button onclick="tab('series',this)">🏆 Series</button><button onclick="tab('setup',this)">⚙ Setup</button></nav>
+<nav id="bottomNav"><button type="button" class="active" data-tab="live">🏏 Live</button><button type="button" data-tab="scorecards">📋 Scorecard</button><button type="button" data-tab="series">🏆 Series</button><button type="button" data-tab="setup">⚙ Setup</button></nav>
 <script>
 const initial={
  teams:["NKN Tigers","Jaipur Superkings"],
@@ -81,7 +80,7 @@ function fillSetup(){
  playerSelect("striker",state.battingTeam);playerSelect("non",state.battingTeam);playerSelect("dismissed",state.battingTeam);playerSelect("bowler",state.bowlingTeam);
  document.getElementById("striker").value=state.striker;document.getElementById("non").value=state.non;document.getElementById("bowler").value=state.bowler;
  document.getElementById("innings").value=state.innings;
- document.getElementById("newPlayerTeam").innerHTML=state.teams.map(t=>`<option>${t}</option>`).join("");\n document.getElementById("fixtureA").innerHTML=state.teams.map(t=>`<option>${t}</option>`).join("");document.getElementById("fixtureB").innerHTML=state.teams.map(t=>`<option>${t}</option>`).join("");
+ document.getElementById("newPlayerTeam").innerHTML=state.teams.map(t=>`<option>${t}</option>`).join("");
  document.getElementById("syncUrl").value=state.syncUrl||"";
  renderRoster();
 }
@@ -92,11 +91,22 @@ function addBall(r){record({batter:r,extra:0,type:"None",legal:true,wicket:false
 function addExtra(type){let n=Math.max(1,+document.getElementById("extraRuns").value||1);let batter=0,extra=n;if(type==="No Ball"){batter=0;extra=n;}if(type==="Bye"||type==="Leg Bye"){}record({batter,extra,type,wicket:false});if((type==="Bye"||type==="Leg Bye")&&n%2===1)[state.striker,state.non]=[state.non,state.striker];persist()}
 function wicket(){let dismissed=document.getElementById("dismissed").value;if(!dismissed){alert("Select dismissed batter");return}record({batter:0,extra:0,type:"None",wicket:true,dismissed,dismissal:document.getElementById("dismissal").value});if(dismissed===state.striker)state.striker="";else if(dismissed===state.non)state.non="";persist();alert("Wicket recorded. Select the incoming batter as striker/non-striker and tap Save players.")}
 function undo(){let ix=state.balls.map((b,i)=>({...b,i})).reverse().find(x=>x.match===state.selectedMatch&&x.innings===+state.innings);if(!ix){alert("No delivery to undo");return}if(!confirm("Undo last delivery?"))return;state.balls.splice(ix.i,1);persist()}
-function addFixture(){let id=document.getElementById("fixtureId").value.trim()||("M"+String(state.matches.length+1).padStart(2,"0")),a=document.getElementById("fixtureA").value,b=document.getElementById("fixtureB").value,o=Math.max(1,+document.getElementById("fixtureOvers").value||10);if(a===b){alert("Select two different teams");return}if(state.matches.some(m=>m.id===id)){alert("Match ID already exists");return}state.matches.push({id,a,b,overs:o,result:"",completed:false,summary:"Fixture scheduled"});state.selectedMatch=id;state.innings=1;fillSetup();persist();alert("Fixture created")}
 function addTeam(){let v=document.getElementById("newTeam").value.trim();if(v&&!state.teams.includes(v)){state.teams.push(v);persist();fillSetup()}}
 function addPlayer(){let v=document.getElementById("newPlayer").value.trim(),t=document.getElementById("newPlayerTeam").value;if(v&&!state.players.some(p=>p[0]===v&&p[1]===t)){state.players.push([v,t]);document.getElementById("newPlayer").value="";persist();fillSetup()}}
 function renderRoster(){document.getElementById("roster").innerHTML=state.teams.map(t=>`<h3 style="font-size:13px">${t}</h3><div class="muted">${state.players.filter(p=>p[1]===t).map(p=>p[0]).join(" • ")}</div>`).join("")}
-function tab(id,btn){document.querySelectorAll("main>section").forEach(x=>x.classList.add("hidden"));document.getElementById(id).classList.remove("hidden");document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));btn.classList.add("active");render()}
+function switchTab(id){
+ const target=document.getElementById(id);
+ if(!target) return;
+ document.querySelectorAll("main>section").forEach(x=>x.classList.add("hidden"));
+ target.classList.remove("hidden");
+ document.querySelectorAll("#bottomNav button").forEach(x=>x.classList.toggle("active",x.dataset.tab===id));
+ if(id==="setup") fillSetup();
+ render();
+}
+document.getElementById("bottomNav").addEventListener("click",function(e){
+ const btn=e.target.closest("button[data-tab]");
+ if(btn){e.preventDefault();switchTab(btn.dataset.tab);}
+});
 function render(){
  let arr=current(),runs=total(),w=wickets(),lb=legalCount(),m=state.matches.find(x=>x.id===state.selectedMatch);
  document.getElementById("matchTitle").textContent=m?m.a+" vs "+m.b:"Match";document.getElementById("score").textContent=runs+"/"+w;document.getElementById("overs").textContent=overs()+" / "+(m?.overs||10)+" overs";document.getElementById("inningsPill").textContent=state.innings+"nd INNINGS";document.getElementById("target").textContent=state.target||"—";document.getElementById("rr").textContent=lb?(runs/(lb/6)).toFixed(2):"0.00";document.getElementById("need").textContent=state.target?Math.max(0,state.target-runs):"—";
@@ -114,5 +124,5 @@ async function syncNow(){if(!state.syncUrl){alert("Add your Apps Script Web App 
 document.getElementById("matchSelect").addEventListener("change",e=>{state.selectedMatch=e.target.value;state.innings=1;fillSetup();persist()});
 document.getElementById("innings").addEventListener("change",e=>{state.innings=+e.target.value;fillSetup();persist()});
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(()=>{});
-fillSetup();render();updateSyncBadge();
+fillSetup();render();updateSyncBadge();window.switchTab=switchTab;
 </script></body></html>
