@@ -66,10 +66,11 @@
   const standings=(teams||[]).map(team=>({team,played:0,won:0,lost:0,tied:0,points:0,forRuns:0,forBalls:0,againstRuns:0,againstBalls:0,nrr:0}));
   const byTeam=Object.fromEntries(standings.map(x=>[x.team,x]));
   const players={};
+  const getPlayer=(name,team)=>players[name]||(players[name]={player:name,team:team||"",runs:0,balls:0,fours:0,sixes:0,wickets:0,outs:0,bowlingRuns:0,bowlingBalls:0});
   for(const ball of deliveries||[]){
    const name=ball.striker||"",team=ball.battingTeam||"",bowler=ball.bowler||"";
-   if(name){const p=players[name]||(players[name]={player:name,team,runs:0,balls:0,fours:0,sixes:0,wickets:0,outs:0});p.runs+=ball.batter||0;if(batterFacedBall(ball.type))p.balls++;if(ball.batter===4)p.fours++;if(ball.batter===6)p.sixes++;if(ball.wicket&&ball.dismissed===name)p.outs++;}
-   if(ball.wicket&&bowlerWicketCredited(ball.dismissal)&&bowler){const p=players[bowler]||(players[bowler]={player:bowler,team:ball.bowlingTeam||"",runs:0,balls:0,fours:0,sixes:0,wickets:0,outs:0});p.wickets++;}
+   if(name){const p=getPlayer(name,team);p.runs+=ball.batter||0;if(batterFacedBall(ball.type))p.balls++;if(ball.batter===4)p.fours++;if(ball.batter===6)p.sixes++;if(ball.wicket&&ball.dismissed===name)p.outs++;}
+   if(bowler){const p=getPlayer(bowler,ball.bowlingTeam||"");p.bowlingRuns+=bowlerRunsConceded(ball);if(isLegalBall(ball))p.bowlingBalls++;if(ball.wicket&&bowlerWicketCredited(ball.dismissal))p.wickets++;}
   }
   for(const m of matches||[]){
    if(!m.completed)continue;
@@ -82,11 +83,12 @@
    b.forRuns+=y.total;b.forBalls+=y.wickets>=10?quota:y.legalBalls;b.againstRuns+=x.total;b.againstBalls+=x.wickets>=10?quota:x.legalBalls;
    const result=m.result||"";
    if(result.includes("tied")||result.includes("Tied")){a.tied++;b.tied++;a.points++;b.points++}
-   else if(result.startsWith(m.a+" won")||result.startsWith(m.a+" ")) {a.won++;b.lost++;a.points+=2}
-   else if(result.startsWith(m.b+" won")||result.startsWith(m.b+" ")) {b.won++;a.lost++;b.points+=2}
+   else if(result.startsWith(m.a+" won")||result.startsWith(m.a+" ")){a.won++;b.lost++;a.points+=2}
+   else if(result.startsWith(m.b+" won")||result.startsWith(m.b+" ")){b.won++;a.lost++;b.points+=2}
   }
   for(const x of standings){const rateFor=x.forBalls?x.forRuns/(x.forBalls/6):0,rateAgainst=x.againstBalls?x.againstRuns/(x.againstBalls/6):0;x.nrr=+(rateFor-rateAgainst).toFixed(3)}
-  return {standings:standings.sort((a,b)=>b.points-a.points||b.nrr-a.nrr||b.won-a.won),players:Object.values(players).sort((a,b)=>b.runs-a.runs||b.wickets-a.wickets)};
+  const playerList=Object.values(players).map(p=>({...p,average:p.outs?p.runs/p.outs:p.runs,strikeRate:p.balls?p.runs/p.balls*100:0,bowlingOvers:Math.floor(p.bowlingBalls/6)+"."+p.bowlingBalls%6,bowlingAverage:p.wickets?p.bowlingRuns/p.wickets:0,economy:p.bowlingBalls?p.bowlingRuns/(p.bowlingBalls/6):0}));
+  return {standings:standings.sort((a,b)=>b.points-a.points||b.nrr-a.nrr||b.won-a.won),players:playerList.sort((a,b)=>b.runs-a.runs||b.wickets-a.wickets)};
  }
  const api={freeHitActive,freeHitDismissalAllowed,deliveryIsLegal,completedRuns,bowlerWicketCredited,batterFacedBall,bowlerRunsConceded,deliveryTotal,isLegalBall,bowlerWickets,inningsSummary,shouldSwapEnds,currentOverDeliveries,inningsCanContinue,advanceBatters,overGroups,bowlerCanStartOver,chaseStatus,tournamentStats};
  if(typeof module!=="undefined"&&module.exports) module.exports=api;
