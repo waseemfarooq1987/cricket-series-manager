@@ -1,5 +1,5 @@
-const CACHE="cricket-series-manager-v2";
-const FILES=["./","./index.html","./manifest.webmanifest"];
+const CACHE="cricket-series-manager-v5";
+const FILES=["./","./index.html","./manifest.webmanifest","./scoring-rules.js"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",e=>{
