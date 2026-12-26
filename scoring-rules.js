@@ -19,7 +19,8 @@
  function batterFacedBall(type){return !["Wide","No Ball"].includes(type)}
  function bowlerRunsConceded(ball){return ball.type==="Bye"||ball.type==="Leg Bye"?0:(ball.total||0)}
  function bowlerWickets(deliveries){return (deliveries||[]).filter(ball=>ball.wicket&&bowlerWicketCredited(ball.dismissal)).length}
- const api={freeHitActive,freeHitDismissalAllowed,deliveryIsLegal,completedRuns,bowlerWicketCredited,batterFacedBall,bowlerRunsConceded,bowlerWickets};
+ function inningsSummary(deliveries){const a=deliveries||[];return {total:a.reduce((s,b)=>s+(b.total||0),0),wickets:a.filter(b=>b.wicket).length,legalBalls:a.filter(b=>b.legal).length,batterRuns:a.reduce((s,b)=>s+(b.batter||0),0),extras:a.reduce((s,b)=>s+(b.extra||0),0),bowlerRuns:a.reduce((s,b)=>s+bowlerRunsConceded(b),0),bowlerWickets:bowlerWickets(a),batterBallsFaced:a.filter(b=>batterFacedBall(b.type)).length}}
+ const api={freeHitActive,freeHitDismissalAllowed,deliveryIsLegal,completedRuns,bowlerWicketCredited,batterFacedBall,bowlerRunsConceded,bowlerWickets,inningsSummary};
  if(typeof module!=="undefined"&&module.exports) module.exports=api;
  root.CricketScoringRules=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
