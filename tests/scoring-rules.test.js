@@ -125,3 +125,25 @@ test("odd-run and over-end rotations cancel before dismissed batter is removed",
 test("non-wicket delivery advances batters only when required",()=>{
  assert.deepEqual(rules.advanceBatters("A","B",1,true,0,""),{striker:"B",non:"A"});
 });
+
+test("bowler cannot bowl consecutive overs",()=>{
+ const prev=[{legal:true,bowler:"A"},{legal:true,bowler:"A"},{legal:true,bowler:"A"},{legal:true,bowler:"A"},{legal:true,bowler:"A"},{legal:true,bowler:"A"}];
+ assert.equal(rules.bowlerCanStartOver(prev,"A",10).allowed,false);
+ assert.equal(rules.bowlerCanStartOver(prev,"B",10).allowed,true);
+});
+test("bowler cannot be changed during an over",()=>{
+ const balls=[{legal:true,bowler:"A"},{legal:false,bowler:"A"}];
+ assert.equal(rules.bowlerCanStartOver(balls,"A",10).allowed,true);
+ assert.equal(rules.bowlerCanStartOver(balls,"B",10).allowed,false);
+});
+test("bowler quota is ceil of overs divided by five",()=>{
+ const balls=[];for(let i=0;i<12;i++)balls.push(...Array.from({length:6},()=>({legal:true,bowler:"A"})));
+ assert.equal(rules.bowlerCanStartOver(balls,"A",10).allowed,false);
+ assert.equal(rules.bowlerCanStartOver(balls,"B",10).allowed,true);
+});
+test("chase status returns wickets, runs, tie and incomplete outcomes",()=>{
+ assert.deepEqual(rules.chaseStatus(100,101,3,50,10),{complete:true,result:"Chasing team won by 7 wickets"});
+ assert.deepEqual(rules.chaseStatus(100,80,10,40,10),{complete:true,result:"Defending team won by 20 runs"});
+ assert.deepEqual(rules.chaseStatus(100,100,8,60,10),{complete:true,result:"Match tied"});
+ assert.deepEqual(rules.chaseStatus(100,80,2,40,10),{complete:false,result:""});
+});
