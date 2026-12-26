@@ -100,9 +100,9 @@ state.selectedMatch=state.matches.some(m=>m.id===state.selectedMatch)?state.sele
 state.innings=Number(state.innings)===2?2:1;
 function persist(){localStorage.setItem("cricketManager",JSON.stringify(state));updateSyncBadge();render()}
 function current(){return state.balls.filter(x=>x.match===state.selectedMatch&&x.innings===+state.innings)}
-function legalCount(){return current().filter(x=>x.legal).length}
+function legalCount(){return current().filter(x=>CricketScoringRules.isLegalBall(x)).length}
 function isFreeHitActive(){return CricketScoringRules.freeHitActive(current())}
-function total(){return current().reduce((a,b)=>a+b.total,0)}
+function total(){return current().reduce((a,b)=>a+CricketScoringRules.deliveryTotal(b),0)}
 function wickets(){return current().filter(x=>x.wicket).length}
 function overs(){let n=legalCount();return Math.floor(n/6)+"."+n%6}
 function playerSelect(id,team){let el=document.getElementById(id);let arr=state.players.filter(p=>!team||p[1]===team).map(p=>p[0]);el.innerHTML=arr.map(x=>`<option>${x}</option>`).join("")}
