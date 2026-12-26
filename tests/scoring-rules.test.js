@@ -109,3 +109,19 @@ test("legacy no-ball correctly consumes free hit on next legal delivery",()=>{
 });
 
 test("strike changes are cumulative: odd run on sixth ball cancels over-end change",()=>{assert.equal(rules.shouldSwapEnds(1,true,5),false);assert.equal(rules.shouldSwapEnds(2,true,5),true);assert.equal(rules.shouldSwapEnds(1,false,5),true);});
+
+test("wicket removes the correct batter after an odd completed run",()=>{
+ const next=rules.advanceBatters("A","B",1,true,0,"A");
+ assert.deepEqual(next,{striker:"B",non:""});
+});
+test("wicket removes non-striker without changing striker on an even run",()=>{
+ const next=rules.advanceBatters("A","B",2,true,0,"B");
+ assert.deepEqual(next,{striker:"A",non:""});
+});
+test("sixth-ball over change is applied before dismissed batter is removed",()=>{
+ const next=rules.advanceBatters("A","B",1,true,5,"B");
+ assert.deepEqual(next,{striker:"",non:"A"});
+});
+test("non-wicket delivery advances batters only when required",()=>{
+ assert.deepEqual(rules.advanceBatters("A","B",1,true,0,""),{striker:"B",non:"A"});
+});
