@@ -62,3 +62,21 @@ test("run out adds team wicket but not bowler wicket",()=>{
  assert.equal(summary.wickets,1);
  assert.equal(summary.bowlerWickets,0);
 });
+
+test("strike rotates on odd completed runs and end of a legal over",()=>{
+ assert.equal(rules.shouldSwapEnds(1,true,0),true);
+ assert.equal(rules.shouldSwapEnds(2,true,0),false);
+ assert.equal(rules.shouldSwapEnds(0,true,5),true);
+ assert.equal(rules.shouldSwapEnds(0,false,5),false);
+ assert.equal(rules.shouldSwapEnds(3,false,5),true);
+});
+test("current over includes wides but counts only six legal balls",()=>{
+ const balls=[
+  {legal:true,id:1},{legal:false,id:"Wd"},{legal:true,id:2},
+  {legal:true,id:3},{legal:true,id:4},{legal:true,id:5},
+  {legal:true,id:6},{legal:false,id:"Wd2"}
+ ];
+ assert.deepEqual(rules.currentOverDeliveries(balls).map(x=>x.id),["Wd2"]);
+ const mid=balls.slice(0,6);
+ assert.deepEqual(rules.currentOverDeliveries(mid).map(x=>x.id),[1,"Wd",2,3,4,5]);
+});
