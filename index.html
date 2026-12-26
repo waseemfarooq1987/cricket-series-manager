@@ -273,8 +273,13 @@ async function restoreCloudTournament(){
   localStorage.setItem("cricketManager",JSON.stringify(state));
   fillSetup();render();
   let localSelect=document.getElementById("tournamentSelect");
-  if(localSelect){localSelect.value=cloudId;if(localSelect.value!==cloudId)throw new Error("Tournament restored, but its local archive entry could not be selected. Reload the app and check the archive list.");}
-  status.textContent="Restored and opened: "+cloudName+". Open Setup > Tournament archive; both tournaments are saved on this phone.";
+  if(localSelect){
+   localSelect.innerHTML=state.tournaments.map(x=>'<option value="'+String(x.id).replace(/"/g,'&quot;')+'">'+String(x.name||"Untitled tournament").replace(/</g,'&lt;')+(x.archived?" (Archived)":"")+'</option>').join("");
+   localSelect.value=cloudId;
+   if(localSelect.value!==cloudId)throw new Error("Cloud backup saved, but the local tournament list did not refresh. Please reload once and open Setup again.");
+  }
+  status.textContent="SUCCESS — "+cloudName+" restored and opened on this phone. Local tournaments: "+state.tournaments.length+".";
+  document.getElementById("tournamentSubtitle").textContent=state.tournamentName+" • "+state.teams.length+" teams • "+state.defaultOvers+" overs default";
  }catch(e){status.textContent="Restore failed: "+(e?.message||String(e));}
 }
 function saveSyncUrl(){state.syncUrl=document.getElementById("syncUrl").value.trim();persist();alert("Sync URL saved")}
