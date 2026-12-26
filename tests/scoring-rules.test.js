@@ -19,3 +19,5 @@ test("bowler is not credited for run out, obstructing the field or hit the ball 
  for(const k of ["Run Out","Retired Hurt","Retired Out","Obstructing the Field","Hit the Ball Twice"]) assert.equal(rules.bowlerWicketCredited(k),false);
  for(const k of ["Bowled","Caught","LBW","Stumped","Hit Wicket"]) assert.equal(rules.bowlerWicketCredited(k),true);
 });
+
+// Keep this workflow run aligned with the latest app-side scorecard and Undo fixes.
