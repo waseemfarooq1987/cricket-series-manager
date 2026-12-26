@@ -88,3 +88,22 @@ test("innings stops at ten wickets or configured over limit",()=>{
  assert.equal(rules.inningsCanContinue(8,119,20),true);
  assert.equal(rules.inningsCanContinue(8,120,20),false);
 });
+
+test("legacy delivery records without legal and total fields remain scoreable",()=>{
+ const legacy=[
+  {type:"Legal",batter:2,extra:0},
+  {type:"Wide",batter:0,extra:2},
+  {type:"Bye",batter:0,extra:1}
+ ];
+ assert.equal(rules.isLegalBall(legacy[0]),true);
+ assert.equal(rules.isLegalBall(legacy[1]),false);
+ assert.equal(rules.deliveryTotal(legacy[0]),2);
+ assert.equal(rules.bowlerRunsConceded(legacy[0]),2);
+ assert.equal(rules.bowlerRunsConceded(legacy[2]),0);
+ assert.equal(rules.inningsSummary(legacy).total,5);
+ assert.equal(rules.inningsSummary(legacy).legalBalls,2);
+ assert.deepEqual(rules.currentOverDeliveries(legacy),legacy);
+});
+test("legacy no-ball correctly consumes free hit on next legal delivery",()=>{
+ assert.equal(rules.freeHitActive([{type:"No Ball"},{type:"Wide"},{type:"Legal"}]),false);
+});
