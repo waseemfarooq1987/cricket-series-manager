@@ -147,3 +147,27 @@ test("chase status returns wickets, runs, tie and incomplete outcomes",()=>{
  assert.deepEqual(rules.chaseStatus(100,100,8,60,10),{complete:true,result:"Match tied"});
  assert.deepEqual(rules.chaseStatus(100,80,2,40,10),{complete:false,result:""});
 });
+
+test("tournament table awards win two points and tie one point",()=>{
+ const matches=[{id:"1",a:"A",b:"B",overs:2,completed:true,result:"A won by 5 runs"},{id:"2",a:"A",b:"B",overs:2,completed:true,result:"Match tied"}];
+ const balls=[
+  {match:"1",innings:1,battingTeam:"A",bowlingTeam:"B",type:"Legal",legal:true,batter:10,extra:0,total:10,striker:"P",bowler:"Q"},
+  {match:"1",innings:2,battingTeam:"B",bowlingTeam:"A",type:"Legal",legal:true,batter:5,extra:0,total:5,striker:"R",bowler:"S"},
+  {match:"2",innings:1,battingTeam:"A",bowlingTeam:"B",type:"Legal",legal:true,batter:8,extra:0,total:8,striker:"P",bowler:"Q"},
+  {match:"2",innings:2,battingTeam:"B",bowlingTeam:"A",type:"Legal",legal:true,batter:8,extra:0,total:8,striker:"R",bowler:"S"}
+ ];
+ const table=rules.tournamentStats(matches,balls,["A","B"],2).standings;
+ assert.equal(table.find(x=>x.team==="A").points,3);
+ assert.equal(table.find(x=>x.team==="B").points,1);
+});
+test("player leaderboard counts batter runs and credited wickets only",()=>{
+ const balls=[
+  {striker:"P",battingTeam:"A",batter:4,type:"Legal"},
+  {striker:"P",battingTeam:"A",batter:6,type:"Legal"},
+  {striker:"R",battingTeam:"B",batter:1,type:"Legal",wicket:true,dismissed:"R",dismissal:"Run Out",bowler:"Q",bowlingTeam:"A"},
+  {striker:"R",battingTeam:"B",batter:0,type:"Legal",wicket:true,dismissed:"R",dismissal:"Bowled",bowler:"Q",bowlingTeam:"A"}
+ ];
+ const players=rules.tournamentStats([],balls,["A","B"],10).players;
+ assert.equal(players.find(x=>x.player==="P").runs,10);
+ assert.equal(players.find(x=>x.player==="Q").wickets,1);
+});
