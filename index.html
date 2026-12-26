@@ -128,7 +128,7 @@ function savePlayers(){
  state.striker=document.getElementById("striker").value;state.non=document.getElementById("non").value;
  const chosenBowler=document.getElementById("bowler").value,matchCfg=state.matches.find(x=>x.id===state.selectedMatch),maxOvers=matchCfg?.overs||state.defaultOvers||10;
  const check=CricketScoringRules.bowlerCanStartOver(current(),chosenBowler,maxOvers);
- if(chosenBowler&&chosenBowler!==state.bowler&&!check.allowed){alert(check.reason);document.getElementById("bowler").value=state.bowler;return}
+ if(chosenBowler&&!check.allowed){alert(check.reason);document.getElementById("bowler").value=state.bowler;return}
  state.bowler=chosenBowler;state.innings=+document.getElementById("innings").value;
  state.battingTeam=state.innings===1?matchCfg.a:matchCfg.b;state.bowlingTeam=state.innings===1?matchCfg.b:matchCfg.a;persist()
 }
