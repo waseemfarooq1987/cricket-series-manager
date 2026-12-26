@@ -80,3 +80,11 @@ test("current over includes wides but counts only six legal balls",()=>{
  const mid=balls.slice(0,6);
  assert.deepEqual(rules.currentOverDeliveries(mid).map(x=>x.id),[1,"Wd",2,3,4,5]);
 });
+
+test("innings stops at ten wickets or configured over limit",()=>{
+ assert.equal(rules.inningsCanContinue(9,59,10),true);
+ assert.equal(rules.inningsCanContinue(10,59,10),false);
+ assert.equal(rules.inningsCanContinue(8,60,10),false);
+ assert.equal(rules.inningsCanContinue(8,119,20),true);
+ assert.equal(rules.inningsCanContinue(8,120,20),false);
+});
