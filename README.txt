@@ -1,39 +1,28 @@
-# Cricket Series Manager – Mobile Web App (starter build)
+# Cricket Tournament Manager V2
 
-## Included
-- Mobile-first scoring screen for 10-over matches
-- Starter roster from the match discussed in chat:
-  - NKN Tigers: Guddu, Arsh, Aman, Sonu, Javed, Qasim, Tahir, Yohan, Shahrukh, Nasir, Farhn
-  - Jaipur Superkings: Sahil, Sohail, Ayan, Nadeem, Aarav, TT Bhai, Mahir, Wasim, Ejaj, Dabba
-  - Dummy 1 and Dummy 2 added as placeholder players for bowling/scoring
-- One confirmed historical result is listed: NKN Tigers 107 all out (9.1 overs), Jaipur Superkings 78/8 (10 overs), NKN Tigers won by 29 runs.
-- New match scoring, batter/bowler figures, over summaries, series leaderboard, local save and optional Google Sheets snapshot sync.
+## Tournament setup
+- Add any number of teams and assign players to each team.
+- Player name and team are required; role and jersey number are optional.
+- Set a tournament name, format (custom fixtures, league/round robin, knockout, league + knockout) and default overs.
+- Every fixture has its own overs setting and round/label.
+- Custom fixtures can be created manually. League generation creates every unique team pairing once. Knockout generation creates the first round; later rounds and winners are currently added manually.
 
-## Run on a phone
-This is a Progressive Web App starter. It must be hosted on HTTPS for service-worker/offline caching and Home Screen installation.
-1. Create a GitHub repository (or any HTTPS static hosting).
-2. Upload `index.html`, `manifest.webmanifest`, and `sw.js`.
-3. Enable GitHub Pages (Settings → Pages → Deploy from branch), or use another HTTPS host.
-4. Open the HTTPS URL in Chrome on Android → menu → Add to Home screen / Install app.
-5. Open once while online. The app shell is cached; scoring data is stored in this browser's local storage.
+## Match scoring
+- Select a fixture and score deliveries.
+- Overs are read from the selected fixture, not fixed at 10.
+- Local browser storage remains the live scoring store.
+- Google Sheets sync sends a complete snapshot and writes readable tabs: AppData, Tournament, Teams, Players, Fixtures and Deliveries.
 
-## Google Sheets sync setup
-1. Create a new Google Sheet.
-2. Open Extensions → Apps Script.
-3. Replace the editor contents with `Code.gs` from this folder.
-4. Deploy → New deployment → Web app.
-5. Execute as: Me. Who has access: Anyone (or your preferred permitted audience).
-6. Copy the Web App URL ending in `/exec`.
-7. In the app: Setup → Google Sheets sync → paste URL → Save sync URL.
-8. Tap Sync now, or let the app sync after each scored delivery when online.
+## Update / deployment
+1. Keep a copy of the current deployed version before updating.
+2. In GitHub, merge the branch `backup-before-tournament-upgrade-2026-12-26` into the Pages branch (usually `main`) when ready.
+3. GitHub Pages publishes the updated static app after the merge.
+4. In Apps Script, replace Code.gs with the upgraded version from this repository and save.
+5. Deploy > Manage deployments > Edit (pencil) > select New version > Deploy. Keep the same /exec URL; paste it in app Setup if it has changed.
 
-The Apps Script stores the latest complete app snapshot as JSON in the `AppData` sheet. This avoids duplicate delivery rows on repeat sync. The app's local browser storage remains the immediate source during scoring.
-
-## Important limitations in this starter version
-- This is a functional starter, not a production-grade multi-device live scoring system.
-- Sync is one-way snapshot upload from this phone to Sheets; it does not yet download/merge changes from another phone.
-- For safe offline use, keep the app open during a match; the service worker caches the app shell after first online visit.
-- After a wicket or over, verify/select striker, non-striker and bowler before continuing. The starter UI intentionally leaves manual confirmation available.
-- Historical match player run totals are used as roster context only. The old match's full ball-by-ball delivery log was not captured, so historic balls/bowling figures are not fabricated.
-- Dummy 1 and Dummy 2 are placeholders. Assign them to the appropriate bowling team when you configure a match.
-- This starter uses local browser storage. Clearing browser site data can remove unsynced local data; sync to Google Sheets regularly.
+## Important limitations
+- The app currently stores data in the browser on the scoring phone and uploads a snapshot to Sheets. It does not merge live edits from multiple phones.
+- League fixture generation is supported; automatic points table, net run rate, qualification and automatic semi-final/final progression are not yet implemented.
+- Knockout first-round generation is supported; winner progression is manual.
+- The app's scoring UI is a starter. Confirm batter/bowler changes after wickets and overs; verify extras and dismissal rules during use.
+- Old historical delivery-by-delivery data was not available and has not been fabricated.
