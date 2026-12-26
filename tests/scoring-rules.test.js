@@ -118,9 +118,9 @@ test("wicket removes non-striker without changing striker on an even run",()=>{
  const next=rules.advanceBatters("A","B",2,true,0,"B");
  assert.deepEqual(next,{striker:"A",non:""});
 });
-test("sixth-ball over change is applied before dismissed batter is removed",()=>{
+test("odd-run and over-end rotations cancel before dismissed batter is removed",()=>{
  const next=rules.advanceBatters("A","B",1,true,5,"B");
- assert.deepEqual(next,{striker:"",non:"A"});
+ assert.deepEqual(next,{striker:"A",non:""});
 });
 test("non-wicket delivery advances batters only when required",()=>{
  assert.deepEqual(rules.advanceBatters("A","B",1,true,0,""),{striker:"B",non:"A"});
