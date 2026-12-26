@@ -75,6 +75,7 @@ nav button{background:none;padding:8px 10px;font-size:11px;color:#667085}nav but
  <div class="card"><h2>Google Sheets sync</h2><p class="muted">Paste your deployed Apps Script Web App URL here. Until connected, data remains saved on this phone.</p><input id="syncUrl" placeholder="https://script.google.com/macros/s/.../exec"><button class="primary" style="width:100%;margin-top:8px" onclick="saveSyncUrl()">Save sync URL</button><button style="width:100%;margin-top:8px" onclick="syncNow()">Sync now</button><div class="muted" id="syncStatus" style="margin-top:8px"></div></div></section>
 </main>
 <nav id="bottomNav"><button type="button" class="active" data-tab="live">🏏 Live</button><button type="button" data-tab="scorecards">📋 Scorecard</button><button type="button" data-tab="series">🏆 Series</button><button type="button" data-tab="setup">⚙ Setup</button></nav>
+<script src="./scoring-rules.js"></script>
 <script>
 const initial={
  teams:["NKN Tigers","Jaipur Superkings"],
@@ -100,7 +101,7 @@ state.innings=Number(state.innings)===2?2:1;
 function persist(){localStorage.setItem("cricketManager",JSON.stringify(state));updateSyncBadge();render()}
 function current(){return state.balls.filter(x=>x.match===state.selectedMatch&&x.innings===+state.innings)}
 function legalCount(){return current().filter(x=>x.legal).length}
-function isFreeHitActive(){let active=false;for(const b of current()){if(active&&b.legal)active=false;if(b.type==="No Ball")active=true}return active}
+function isFreeHitActive(){return CricketScoringRules.freeHitActive(current())}
 function total(){return current().reduce((a,b)=>a+b.total,0)}
 function wickets(){return current().filter(x=>x.wicket).length}
 function overs(){let n=legalCount();return Math.floor(n/6)+"."+n%6}
@@ -137,7 +138,7 @@ function recordDelivery(){
  if((type==="Wide"||type==="No Ball")&&batter>0&&type==="Wide"){alert("Wide par batter runs 0 hone chahiye.");return}
  if(hasWicket&&!dismissed){alert("Please select the dismissed batter.");return}
  if(hasWicket&&![state.striker,state.non].includes(dismissed)){alert("Select the striker or non-striker as the dismissed batter.");return}
- if(hasWicket&&isFreeHitActive()&&![ "Run Out","Obstructing the Field","Hit the Ball Twice"].includes(dismissal)){alert("Free Hit: only Run Out, Obstructing the Field or Hit the Ball Twice are allowed.");return}
+ if(hasWicket&&isFreeHitActive()&&!CricketScoringRules.freeHitDismissalAllowed(dismissal)){alert("Free Hit: only Run Out, Obstructing the Field or Hit the Ball Twice are allowed.");return}
  if(hasWicket&&dismissal==="Run Out"&&![state.striker,state.non].includes(dismissed)){alert("Dismissed batter must be the striker or non-striker.");return}
  if(type==="Wide"&&hasWicket&&["Bowled","Caught","LBW","Hit Wicket"].includes(dismissal)){alert("This dismissal is not available on a Wide. Stumped, Run Out, Obstructing the Field or Hit the Ball Twice may be recorded.");return}
  if(type==="No Ball"&&hasWicket&&!["Run Out","Obstructing the Field","Hit the Ball Twice"].includes(dismissal)){alert("On a No-ball, only Run Out, Obstructing the Field or Hit the Ball Twice can be recorded in this scorer.");return}
