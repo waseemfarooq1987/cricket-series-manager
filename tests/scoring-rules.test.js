@@ -53,7 +53,7 @@ test("sample innings reconciles team, batting, extras and bowling figures",()=>{
  ];
  assert.deepEqual(rules.inningsSummary(sample),{
   total:12,wickets:1,legalBalls:4,batterRuns:6,extras:6,
-  bowlerRuns:9,bowlerWickets:1,batterBallsFaced:4
+  bowlerRuns:9,bowlerWickets:1,batterBallsFaced:5
  });
 });
 test("run out adds team wicket but not bowler wicket",()=>{
