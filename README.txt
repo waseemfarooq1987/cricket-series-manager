@@ -1,28 +1,24 @@
-# Cricket Tournament Manager V2
+# Cricket Tournament Manager – Upgrade branch
 
-## Tournament setup
-- Add any number of teams and assign players to each team.
-- Player name and team are required; role and jersey number are optional.
-- Set a tournament name, format (custom fixtures, league/round robin, knockout, league + knockout) and default overs.
-- Every fixture has its own overs setting and round/label.
-- Custom fixtures can be created manually. League generation creates every unique team pairing once. Knockout generation creates the first round; later rounds and winners are currently added manually.
+## Safety first
+This branch is a test/upgrade copy. The live GitHub Pages site on `main` is unchanged.
+Do not replace or redeploy the currently working Google Apps Script yet. The current /exec deployment remains the safe sync endpoint for the existing app.
 
-## Match scoring
-- Select a fixture and score deliveries.
-- Overs are read from the selected fixture, not fixed at 10.
-- Local browser storage remains the live scoring store.
-- Google Sheets sync sends a complete snapshot and writes readable tabs: AppData, Tournament, Teams, Players, Fixtures and Deliveries.
-
-## Update / deployment
-1. Keep a copy of the current deployed version before updating.
-2. In GitHub, merge the branch `backup-before-tournament-upgrade-2026-12-26` into the Pages branch (usually `main`) when ready.
-3. GitHub Pages publishes the updated static app after the merge.
-4. In Apps Script, replace Code.gs with the upgraded version from this repository and save.
-5. Deploy > Manage deployments > Edit (pencil) > select New version > Deploy. Keep the same /exec URL; paste it in app Setup if it has changed.
+## Included in this test branch
+- Tournament name, format and default overs settings.
+- Add teams and players; optional role and jersey details.
+- Custom fixtures with per-match overs.
+- League fixture generation and first-round knockout fixture generation.
+- Existing local scoring and snapshot sync payload retained.
 
 ## Important limitations
-- The app currently stores data in the browser on the scoring phone and uploads a snapshot to Sheets. It does not merge live edits from multiple phones.
-- League fixture generation is supported; automatic points table, net run rate, qualification and automatic semi-final/final progression are not yet implemented.
-- Knockout first-round generation is supported; winner progression is manual.
-- The app's scoring UI is a starter. Confirm batter/bowler changes after wickets and overs; verify extras and dismissal rules during use.
-- Old historical delivery-by-delivery data was not available and has not been fabricated.
+- This is not yet a production-ready scorer. Cricket edge cases (extras, strike changes, wickets, bowler changes) still require device testing.
+- Automatic points table, NRR, qualification, and automatic knockout winner progression are not implemented.
+- Offline browser storage remains local to the scoring device. Sync is a one-way snapshot upload; no multi-device merge/restore.
+- Historical delivery-by-delivery records were not available and have not been fabricated.
+- The newer Code.gs in this branch writes multiple sheet tabs and clears their contents before rewriting. Do NOT paste it into the live Apps Script until a separate backup/migration is completed.
+
+## Next safe test
+1. Keep using the current live app for real scoring.
+2. Review/test this branch in a separate preview before merging.
+3. Only after the app and data migration are verified should the branch be merged to `main` and any Apps Script deployment be changed.
