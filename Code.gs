@@ -29,6 +29,7 @@ function doPost(e) {
 function doGet(e) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var action = e && e.parameter ? e.parameter.action : "";
+  if (action === "capabilities") return json_({ok:true,tournamentArchiveVersion:1});
   if (action === "listTournaments") {
     var index = ss.getSheetByName("Tournament Archive");
     if (!index || index.getLastRow() < 2) return json_({ok:true,tournaments:[]});
