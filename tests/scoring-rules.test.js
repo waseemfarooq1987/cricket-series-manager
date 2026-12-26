@@ -21,3 +21,23 @@ test("bowler is not credited for run out, obstructing the field or hit the ball 
 });
 
 // Keep this workflow run aligned with the latest app-side scorecard and Undo fixes.
+
+test("batter balls faced excludes both wides and no-balls",()=>{
+ assert.equal(rules.batterFacedBall("Wide"),false);
+ assert.equal(rules.batterFacedBall("No Ball"),false);
+ for(const k of ["Legal","Bye","Leg Bye"]) assert.equal(rules.batterFacedBall(k),true);
+});
+test("bowler runs conceded exclude byes and leg-byes only",()=>{
+ assert.equal(rules.bowlerRunsConceded({type:"Bye",total:3}),0);
+ assert.equal(rules.bowlerRunsConceded({type:"Leg Bye",total:2}),0);
+ assert.equal(rules.bowlerRunsConceded({type:"Wide",total:3}),3);
+ assert.equal(rules.bowlerRunsConceded({type:"No Ball",total:4}),4);
+ assert.equal(rules.bowlerRunsConceded({type:"Legal",total:6}),6);
+});
+test("bowler wicket total excludes non-bowler dismissals",()=>{
+ const balls=[
+  {wicket:true,dismissal:"Bowled"},{wicket:true,dismissal:"Caught"},
+  {wicket:true,dismissal:"Run Out"},{wicket:true,dismissal:"Obstructing the Field"}
+ ];
+ assert.equal(rules.bowlerWickets(balls),2);
+});
