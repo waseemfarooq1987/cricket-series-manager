@@ -21,6 +21,7 @@
  function bowlerWickets(deliveries){return (deliveries||[]).filter(ball=>ball.wicket&&bowlerWicketCredited(ball.dismissal)).length}
  function shouldSwapEnds(completed,legal,legalBallsBefore){return Math.abs(completed||0)%2===1||(!!legal&&(legalBallsBefore+1)%6===0)}
  function currentOverDeliveries(deliveries){const a=deliveries||[];let legal=0,start=0;for(let i=0;i<a.length;i++){if(a[i].legal&&++legal%6===0)start=i+1}return a.slice(start)}
+ function inningsCanContinue(wickets,legalBalls,maxOvers){return (wickets||0)<10&&(legalBalls||0)<(maxOvers||10)*6}
  function inningsSummary(deliveries){const a=deliveries||[];return {total:a.reduce((s,b)=>s+(b.total||0),0),wickets:a.filter(b=>b.wicket).length,legalBalls:a.filter(b=>b.legal).length,batterRuns:a.reduce((s,b)=>s+(b.batter||0),0),extras:a.reduce((s,b)=>s+(b.extra||0),0),bowlerRuns:a.reduce((s,b)=>s+bowlerRunsConceded(b),0),bowlerWickets:bowlerWickets(a),batterBallsFaced:a.filter(b=>batterFacedBall(b.type)).length}}
  const api={freeHitActive,freeHitDismissalAllowed,deliveryIsLegal,completedRuns,bowlerWicketCredited,batterFacedBall,bowlerRunsConceded,bowlerWickets,inningsSummary,shouldSwapEnds,currentOverDeliveries};
  if(typeof module!=="undefined"&&module.exports) module.exports=api;
