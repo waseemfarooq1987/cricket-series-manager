@@ -163,15 +163,15 @@ function updateDeliveryOptions(){
  const type=document.getElementById("deliveryType").value,sel=document.getElementById("deliveryCombination"),help=document.getElementById("combinationHelp");
  let options=[];
  const add=(label,batter,extra,extraType)=>options.push({label,batter,extra,extraType});
- if(type==="Legal"){for(let n=0;n<=6;n++)add(n+" run"+(n===1?"":"s")+" off bat",n,0,"Other");help.textContent="Legal delivery: 0–6 runs off the bat."}
- if(type==="Wide"){for(let n=1;n<=6;n++)add(n+" wide"+(n===1?"":"s")+" (team total "+n+")",0,n-1,"Wide");help.textContent="Wide penalty is included. Higher wide totals include completed runs; bat runs are always zero."}
+ if(type==="Legal"){for(let n=0;n<=10;n++)add(n+" run"+(n===1?"":"s")+" off bat",n,0,"Other");help.textContent="Legal delivery: 0–10 runs off the bat."}
+ if(type==="Wide"){for(let n=1;n<=10;n++)add(n+" wide"+(n===1?"":"s")+" (team total "+n+")",0,n-1,"Wide");help.textContent="Wide penalty is included. Higher wide totals include completed runs; bat runs are always zero."}
  if(type==="No Ball"){
-  for(let n=0;n<=6;n++)add("No-ball + "+n+" run"+(n===1?"":"s")+" off bat",n,0,"No Ball");
-  for(let n=1;n<=6;n++)add("No-ball + "+n+" bye"+(n===1?"":"s"),0,n,"Bye");
-  for(let n=1;n<=6;n++)add("No-ball + "+n+" leg-bye"+(n===1?"":"s"),0,n,"Leg Bye");
+  for(let n=0;n<=10;n++)add("No-ball + "+n+" run"+(n===1?"":"s")+" off bat",n,0,"No Ball");
+  for(let n=1;n<=10;n++)add("No-ball + "+n+" bye"+(n===1?"":"s"),0,n,"Bye");
+  for(let n=1;n<=10;n++)add("No-ball + "+n+" leg-bye"+(n===1?"":"s"),0,n,"Leg Bye");
   help.textContent="No-ball penalty (1) is automatic. Select bat runs, byes or leg-byes as applicable.";
  }
- if(type==="Bye"||type==="Leg Bye"){for(let n=1;n<=6;n++)add(n+" "+(type==="Bye"?"bye":"leg-bye")+(n===1?"":"s"),0,n,type);help.textContent=type+" is a legal delivery; these runs are extras, not batter runs."}
+ if(type==="Bye"||type==="Leg Bye"){for(let n=1;n<=10;n++)add(n+" "+(type==="Bye"?"bye":"leg-bye")+(n===1?"":"s"),0,n,type);help.textContent=type+" is a legal delivery; these runs are extras, not batter runs."}
  sel.innerHTML=options.map((o,i)=>'<option value="'+i+'">'+o.label+'</option>').join("");
  sel._combos=options;
  applyDeliveryCombination();
