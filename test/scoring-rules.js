@@ -36,12 +36,17 @@
   if(current.length)groups.push(current);
   return groups;
  }
- function bowlerCanStartOver(deliveries,bowler,maxOvers){
+ function bowlerCanStartOver(deliveries,bowler,maxOvers,allowMidOverReplacement){
   const groups=overGroups(deliveries),current=groups.length?groups[groups.length-1]:[];
   const currentLegal=current.filter(isLegalBall).length;
   if(current.length&&currentLegal<6){
    const active=current[0].bowler;
-   return active===bowler?{allowed:true,reason:""}:{allowed:false,reason:"Over ke beech bowler change nahi kar sakte."};
+   if(active===bowler)return {allowed:true,reason:""};
+   if(!allowMidOverReplacement)return {allowed:false,reason:"Over ke beech bowler change nahi kar sakte. Emergency replacement button use karein."};
+   if(groups.length>1&&groups[groups.length-2].some(x=>x.bowler===bowler))return {allowed:false,reason:"Previous over mein bowling kar chuka bowler current over complete nahi kar sakta."};
+   const quota=Math.ceil((maxOvers||10)/5),bowled=groups.filter(g=>g.some(x=>x.bowler===bowler)).length;
+   if(bowled>=quota)return {allowed:false,reason:"Replacement bowler ka maximum quota complete hai."};
+   return {allowed:true,reason:""};
   }
   const previous=groups.length?groups[groups.length-1][0].bowler:"";
   if(previous&&previous===bowler)return {allowed:false,reason:"Same bowler lagatar do overs nahi kar sakta."};
