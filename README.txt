@@ -65,3 +65,10 @@ If any test fails, stop. Do not point the test app at the original Sheet and do 
 
 - GitHub Actions checks JavaScript syntax, Apps Script syntax and the shared scoring-rule unit tests.
 - A successful Actions run does **not** mean the app has passed browser/mobile end-to-end testing, nor does it mean the Google Sheets archive API has been deployed or tested against a spreadsheet.
+
+
+## Follow-up integrity safeguards
+
+- Custom fixture creation rejects missing teams and same-team fixtures (case-insensitive comparison).
+- The roster has a deliberate cleanup action for exact placeholder names such as Dummy 1 / Dummy 2. It removes roster entries and selected-player references only; it does not edit historical delivery records.
+- Completed historical results without ball-by-ball records count toward played/won/lost/tied and points. NRR remains unavailable (shown as —) until both innings have delivery data; no scores or deliveries are fabricated.
