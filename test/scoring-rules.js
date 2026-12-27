@@ -40,7 +40,7 @@
   const groups=overGroups(deliveries),current=groups.length?groups[groups.length-1]:[];
   const currentLegal=current.filter(isLegalBall).length;
   if(current.length&&currentLegal<6){
-   const active=current[0].bowler;
+   const active=current[current.length-1].bowler;
    if(active===bowler)return {allowed:true,reason:""};
    if(!allowMidOverReplacement)return {allowed:false,reason:"Over ke beech bowler change nahi kar sakte. Emergency replacement button use karein."};
    if(groups.length>1&&groups[groups.length-2].some(x=>x.bowler===bowler))return {allowed:false,reason:"Previous over mein bowling kar chuka bowler current over complete nahi kar sakta."};
