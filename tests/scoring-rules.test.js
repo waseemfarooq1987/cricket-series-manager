@@ -81,9 +81,11 @@ test("current over includes wides but counts only six legal balls",()=>{
  assert.deepEqual(rules.currentOverDeliveries(mid).map(x=>x.id),[1,"Wd",2,3,4,5]);
 });
 
-test("innings stops at ten wickets or configured over limit",()=>{
+test("innings stops at team-size all-out limit or configured over limit",()=>{
  assert.equal(rules.inningsCanContinue(9,59,10),true);
  assert.equal(rules.inningsCanContinue(10,59,10),false);
+ assert.equal(rules.inningsCanContinue(1,5,10,2),true);
+ assert.equal(rules.inningsCanContinue(2,5,10,2),false);
  assert.equal(rules.inningsCanContinue(8,60,10),false);
  assert.equal(rules.inningsCanContinue(8,119,20),true);
  assert.equal(rules.inningsCanContinue(8,120,20),false);
@@ -143,6 +145,8 @@ test("bowler quota is ceil of overs divided by five",()=>{
 });
 test("chase status returns wickets, runs, tie and incomplete outcomes",()=>{
  assert.deepEqual(rules.chaseStatus(100,101,3,50,10),{complete:true,result:"Chasing team won by 7 wickets"});
+ assert.deepEqual(rules.chaseStatus(100,80,2,20,10,2),{complete:true,result:"Defending team won by 20 runs"});
+ assert.deepEqual(rules.chaseStatus(100,101,1,20,10,2),{complete:true,result:"Chasing team won by 1 wickets"});
  assert.deepEqual(rules.chaseStatus(100,80,10,40,10),{complete:true,result:"Defending team won by 20 runs"});
  assert.deepEqual(rules.chaseStatus(100,100,8,60,10),{complete:true,result:"Match tied"});
  assert.deepEqual(rules.chaseStatus(100,80,2,40,10),{complete:false,result:""});
