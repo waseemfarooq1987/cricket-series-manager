@@ -45,6 +45,7 @@ nav button{background:none;padding:8px 10px;font-size:11px;color:#667085}nav but
   <input id="deliveryBatRuns" type="hidden" value="0"><input id="deliveryExtraRuns" type="hidden" value="0"><input id="deliveryExtraType" type="hidden" value="Other">
   <select id="deliveryType" class="hidden"><option value="Legal">Normal legal ball</option><option value="Wide">Wide</option><option value="No Ball">No-ball</option><option value="Bye">Bye</option><option value="Leg Bye">Leg-bye</option></select>
   <select id="deliveryCombination" class="hidden"></select>
+  <select id="deliveryWicket" class="hidden"><option value="No">No</option><option value="Yes">Yes</option></select>
   <label>3. Wicket</label><div class="row"><button type="button" id="wicketNoBtn" class="primary" style="flex:1" onclick="setWicketChoice('No')">No wicket</button><button type="button" id="wicketYesBtn" style="flex:1" onclick="setWicketChoice('Yes')">Wicket</button></div>
   <div id="wicketFields" class="hidden">
    <label>How out? (valid options for selected delivery)</label><div id="dismissalButtons" class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div>
