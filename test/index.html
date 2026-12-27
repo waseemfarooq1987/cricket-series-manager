@@ -186,7 +186,6 @@ function applyDeliveryCombination(){
 }
 function toggleWicketFields(){const box=document.getElementById("wicketFields");if(box)box.classList.toggle("hidden",document.getElementById("deliveryWicket").value!=="Yes")}
 function recordDelivery(){
- updateDeliveryOptions();
  const type=document.getElementById("deliveryType").value,combo=document.getElementById("deliveryCombination"),choice=combo._combos?.[+combo.value];
  if(!choice){alert("Please select a valid run combination.");return}
  let batter=choice.batter,extraRuns=choice.extra,extraType=choice.extraType;
