@@ -42,7 +42,7 @@ nav button{background:none;padding:8px 10px;font-size:11px;color:#667085}nav but
   <button class="primary" style="width:100%;margin-top:10px" onclick="submitInnings()">SUBMIT / COMPLETE INNINGS</button>
  </div>
  <div class="card"><div class="row between"><h2>Ball-by-ball scoring</h2><button class="danger" onclick="undo()">↶ Undo last</button></div>
-  <p class="muted">Delivery category, uske run combination aur zarurat par wicket details tap karein. Phir ek baar Record dabayein. Players har ball par dobara select nahi karne padenge.</p>
+  <p class="muted">Delivery category choose karein. Sirf us delivery ke valid run combinations dikhenge. Wicket ho to dismissal details select karke Record dabayein.</p>
   <label>1. Delivery category</label><div id="deliveryTypeButtons" class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div>
   <label>2. Run combination</label><div id="combinationButtons" class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div>
   <div class="muted" id="combinationHelp" style="margin-top:6px"></div>
@@ -62,7 +62,6 @@ nav button{background:none;padding:8px 10px;font-size:11px;color:#667085}nav but
   <button class="primary" style="width:100%;margin-top:12px;min-height:54px" onclick="recordDelivery()">RECORD DELIVERY</button>
   <div class="notice" style="margin-top:10px">Wide/No-ball penalty automatically add hoti hai. Delivery aur dismissal ke options international cricket rules ke hisaab se filter hote hain.</div>
  </div>
- <div class="card"><h2>Scoring mode</h2><p class="muted">Use only <b>Record complete delivery</b> for every ball. Runs, extras and wicket are entered together in one place. The old Quick Scoring buttons have been removed to avoid duplicate or conflicting scoring methods.</p></div>
  <div class="card"><h2>Delivery status</h2><div id="freeHitStatus" class="notice">Free hit: No</div><div id="inningsStatus" class="notice" style="margin-top:8px">Innings in progress</div></div>
  <div class="card"><h2>Current over</h2><div id="thisOver" class="muted">No deliveries yet</div></div>
 </section>
@@ -189,10 +188,10 @@ function setDismissalKind(kind){document.getElementById("deliveryDismissal").val
 function updateDeliveryOptions(){
  const type=document.getElementById("deliveryType").value,sel=document.getElementById("deliveryCombination"),help=document.getElementById("combinationHelp");
  let options=[];const add=(label,batter,extra,extraType)=>options.push({label,batter,extra,extraType});
- if(type==="Legal"){for(let n=0;n<=6;n++)add(n+" run"+(n===1?"":"s")+" off bat",n,0,"Other");help.textContent="Normal legal ball: batter ke 0–6 runs."}
- if(type==="Wide"){for(let n=1;n<=6;n++)add(n===1?"1 wide (total 1)":"Wide + "+(n-1)+" completed run"+(n===2?"":"s")+" (total "+n+")",0,n-1,"Wide");help.textContent="Wide penalty 1 run included. Completed runs are added as wide extras; batter ko runs nahi milte."}
- if(type==="No Ball"){for(let n=0;n<=6;n++)add("No-ball + "+n+" bat run"+(n===1?"":"s"),n,0,"No Ball");for(let n=1;n<=6;n++)add("No-ball + "+n+" bye"+(n===1?"":"s"),0,n,"Bye");for(let n=1;n<=6;n++)add("No-ball + "+n+" leg-bye"+(n===1?"":"s"),0,n,"Leg Bye");help.textContent="1-run no-ball penalty automatic. Bat runs, byes aur leg-byes alag combinations mein hain."}
- if(type==="Bye"||type==="Leg Bye"){for(let n=1;n<=6;n++)add(n+" "+(type==="Bye"?"bye":"leg-bye")+(n===1?"":"s"),0,n,type);help.textContent=type+" legal delivery hai; runs extras mein count honge."}
+ if(type==="Legal"){for(let n=0;n<=6;n++)add(n+" run"+(n===1?"":"s")+" off bat",n,0,"Other");help.textContent="Legal ball: 0–6 runs off the bat."}
+ if(type==="Wide"){for(let n=0;n<=5;n++)add(n===0?"Wide only (1 run)":"Wide + "+n+" completed run"+(n===1?"":"s")+" ("+(n+1)+" total)",0,n,"Wide");help.textContent="Wide penalty is included automatically. Any completed runs are extras; batter ko runs nahi milte."}
+ if(type==="No Ball"){add("No-ball only (1 run)",0,0,"No Ball");for(let n=1;n<=6;n++)add("No-ball + "+n+" run"+(n===1?"":"s")+" off bat",n,0,"No Ball");for(let n=1;n<=6;n++)add("No-ball + "+n+" bye"+(n===1?"":"s"),0,n,"Bye");for(let n=1;n<=6;n++)add("No-ball + "+n+" leg-bye"+(n===1?"":"s"),0,n,"Leg Bye");help.textContent="No-ball penalty is automatic. Bat runs, byes and leg-byes are separate valid outcomes."}
+ if(type==="Bye"||type==="Leg Bye"){for(let n=1;n<=6;n++)add(n+" "+(type==="Bye"?"bye":"leg-bye")+(n===1?"":"s"),0,n,type);help.textContent=type+" on a legal delivery; runs count as extras."}
  sel.innerHTML=options.map((o,i)=>'<option value="'+i+'">'+o.label+'</option>').join("");sel._combos=options;
  document.getElementById("combinationButtons").innerHTML=options.map((o,i)=>'<button type="button" class="'+(i===0?"primary":"")+'" onclick="selectDeliveryCombination('+i+')">'+o.label+'</button>').join("");
  sel.value="0";applyDeliveryCombination();
