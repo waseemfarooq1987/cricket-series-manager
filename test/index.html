@@ -39,15 +39,14 @@ nav button{background:none;padding:8px 10px;font-size:11px;color:#667085}nav but
  </div>
  <div class="card"><div class="row between"><h2>Ball-by-ball scoring</h2><button class="danger" onclick="undo()">↶ Undo last</button></div>
   <p class="muted">Pehle bat runs tap karein. Extras ya wicket ho to neeche select karein, phir ek baar Record dabayein. Players har ball par dobara select nahi karne padenge.</p>
-  <label>Runs off bat</label><div class="grid grid4" id="batRunButtons">
-   <button type="button" class="run-choice primary" onclick="setBatRuns(0)">0</button><button type="button" class="run-choice" onclick="setBatRuns(1)">1</button><button type="button" class="run-choice" onclick="setBatRuns(2)">2</button><button type="button" class="run-choice" onclick="setBatRuns(3)">3</button><button type="button" class="run-choice" onclick="setBatRuns(4)">4</button><button type="button" class="run-choice" onclick="setBatRuns(5)">5</button><button type="button" class="run-choice" onclick="setBatRuns(6)">6</button><button type="button" onclick="setBatRuns(0)">Reset</button>
-  </div><input id="deliveryBatRuns" type="hidden" value="0">
-  <label>Extra / delivery type</label><select id="deliveryType" onchange="toggleWicketFields()"><option value="Legal">Normal legal ball</option><option value="Wide">Wide</option><option value="No Ball">No-ball</option><option value="Bye">Bye</option><option value="Leg Bye">Leg-bye</option></select>
-  <label>Extra runs (penalty ke alawa)</label><select id="deliveryExtraRuns"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select>
+  <label>Delivery type</label><select id="deliveryType" onchange="updateDeliveryOptions()"><option value="Legal">Normal legal ball</option><option value="Wide">Wide</option><option value="No Ball">No-ball</option><option value="Bye">Bye</option><option value="Leg Bye">Leg-bye</option></select>
+  <label>Run combination (international scoring)</label><select id="deliveryCombination" onchange="applyDeliveryCombination()"></select>
+  <div class="muted" id="combinationHelp" style="margin-top:6px">Normal ball: batter ke 0–6 runs select karein.</div>
+  <input id="deliveryBatRuns" type="hidden" value="0"><input id="deliveryExtraRuns" type="hidden" value="0"><input id="deliveryExtraType" type="hidden" value="Other">
   <label>Wicket?</label><select id="deliveryWicket" onchange="toggleWicketFields()"><option value="No">No wicket</option><option value="Yes">Yes – wicket</option></select>
   <div id="wicketFields" class="hidden"><div class="row"><div style="flex:1"><label>How out?</label><select id="deliveryDismissal"><option>Bowled</option><option>Caught</option><option>LBW</option><option>Run Out</option><option>Stumped</option><option>Hit Wicket</option><option>Obstructing the Field</option><option>Hit the Ball Twice</option></select></div><div style="flex:1"><label>Who is out?</label><select id="deliveryDismissed"></select></div></div></div>
   <button class="primary" style="width:100%;margin-top:12px;min-height:54px" onclick="recordDelivery()">RECORD DELIVERY</button>
-  <div class="notice" style="margin-top:10px">Wide/No-ball ka 1-run penalty automatically add hota hai. Extra runs penalty ke alawa select karein. Bye/Leg-bye legal ball hoti hai. Wicket select karne par dismissal details khulengi.</div>
+  <div class="notice" style="margin-top:10px">Wide/No-ball ka 1-run penalty automatically add hota hai. No-ball par bat runs, byes ya leg-byes choose kar sakte hain. Wide, Bye aur Leg-bye ke valid run combinations dropdown mein aate hain. Wicket ke options delivery type ke hisaab se badalte hain.</div>
  </div>
  <div class="card"><h2>Scoring mode</h2><p class="muted">Use only <b>Record complete delivery</b> for every ball. Runs, extras and wicket are entered together in one place. The old Quick Scoring buttons have been removed to avoid duplicate or conflicting scoring methods.</p></div>
  <div class="card"><h2>Delivery status</h2><div id="freeHitStatus" class="notice">Free hit: No</div><div id="inningsStatus" class="notice" style="margin-top:8px">Innings in progress</div></div>
@@ -159,37 +158,53 @@ function refreshMatchProgress(){
 }
 function newInnings(){const selected=+document.getElementById("innings").value;const m=state.matches.find(x=>x.id===state.selectedMatch);if(!m){alert("Please select a match first.");return}const existing=state.balls.filter(x=>x.match===state.selectedMatch&&x.innings===selected).length;const msg=existing?"Reset innings "+selected+"? This will permanently clear its "+existing+" recorded deliveries and score.":"Start innings "+selected+" with a clean score?";if(!confirm(msg))return;state.innings=selected;state.balls=state.balls.filter(x=>!(x.match===state.selectedMatch&&x.innings===selected));m.completed=false;m.result="";m.summary="";m.innings1Total=0;m.target=0;state.target=selected===2?null:null;state.battingTeam=selected===1?m.a:m.b;state.bowlingTeam=selected===1?m.b:m.a;state.striker="";state.non="";state.bowler="";fillSetup();persist();alert("Innings "+selected+" reset. Score is now 0/0. Select striker, non-striker and bowler, then tap Save players.");}
 function record(obj){if(state.archived){alert("This tournament is archived. Open it from Tournament archive to reactivate before scoring.");return false;}if(!state.selectedMatch){alert("Create or select a fixture first.");return false;}let matchCfg=state.matches.find(m=>m.id===state.selectedMatch);if(!state.striker||!state.non||!state.bowler){alert("Please select striker, non-striker and bowler before scoring.");return false}if(state.striker===state.non){alert("Striker and non-striker must be different players.");return false}const alreadyOut=dismissedPlayers();if(alreadyOut.has(state.striker)||alreadyOut.has(state.non)){alert("A batter who is already out cannot be selected again. Choose the incoming batter.");return false}const maxWickets=wicketLimitForTeam(state.battingTeam);if(!CricketScoringRules.inningsCanContinue(wickets(),legalCount(),matchCfg?.overs||state.defaultOvers||10,maxWickets)){alert("This innings is complete. "+maxWickets+" wicket(s) down — all out for a "+(maxWickets+1)+" player side.");return false}if(state.innings===2){const firstRuns=CricketScoringRules.inningsSummary(state.balls.filter(x=>x.match===state.selectedMatch&&x.innings===1)).total;if(total()>firstRuns){alert("Target already achieved. Innings is complete.");return false}}const bowlingCheck=CricketScoringRules.bowlerCanStartOver(current(),state.bowler,matchCfg?.overs||state.defaultOvers||10);if(!bowlingCheck.allowed){alert(bowlingCheck.reason);return false}obj.match=state.selectedMatch;obj.innings=+state.innings;obj.striker=state.striker;obj.non=state.non;obj.bowler=state.bowler;obj.previousStriker=state.striker;obj.previousNon=state.non;obj.previousBowler=state.bowler;obj.battingTeam=state.battingTeam;obj.bowlingTeam=state.bowlingTeam;obj.total=(obj.batter||0)+(obj.extra||0);obj.legal=!["Wide","No Ball"].includes(obj.type);obj.wicket=!!obj.wicket;state.balls.push(obj);refreshMatchProgress();return true}
-function setBatRuns(n){document.getElementById("deliveryBatRuns").value=n;document.querySelectorAll(".run-choice").forEach(b=>{const active=+b.textContent===n;b.classList.toggle("primary",active);b.setAttribute("aria-pressed",active?"true":"false")})}
+function setBatRuns(n){document.getElementById("deliveryBatRuns").value=n}
+function updateDeliveryOptions(){
+ const type=document.getElementById("deliveryType").value,sel=document.getElementById("deliveryCombination"),help=document.getElementById("combinationHelp");
+ let options=[];
+ const add=(label,batter,extra,extraType)=>options.push({label,batter,extra,extraType});
+ if(type==="Legal"){for(let n=0;n<=6;n++)add(n+" run"+(n===1?"":"s")+" off bat",n,0,"Other");help.textContent="Legal delivery: 0–6 runs off the bat."}
+ if(type==="Wide"){for(let n=1;n<=6;n++)add(n+" wide"+(n===1?"":"s")+" (team total "+n+")",0,n-1,"Wide");help.textContent="Wide penalty is included. Higher wide totals include completed runs; bat runs are always zero."}
+ if(type==="No Ball"){
+  for(let n=0;n<=6;n++)add("No-ball + "+n+" run"+(n===1?"":"s")+" off bat",n,0,"No Ball");
+  for(let n=1;n<=6;n++)add("No-ball + "+n+" bye"+(n===1?"":"s"),0,n,"Bye");
+  for(let n=1;n<=6;n++)add("No-ball + "+n+" leg-bye"+(n===1?"":"s"),0,n,"Leg Bye");
+  help.textContent="No-ball penalty (1) is automatic. Select bat runs, byes or leg-byes as applicable.";
+ }
+ if(type==="Bye"||type==="Leg Bye"){for(let n=1;n<=6;n++)add(n+" "+(type==="Bye"?"bye":"leg-bye")+(n===1?"":"s"),0,n,type);help.textContent=type+" is a legal delivery; these runs are extras, not batter runs."}
+ sel.innerHTML=options.map((o,i)=>'<option value="'+i+'">'+o.label+'</option>').join("");
+ sel._combos=options;
+ applyDeliveryCombination();
+ const dismissal=document.getElementById("deliveryDismissal"),allowed=type==="Wide"?["Run Out","Stumped","Obstructing the Field","Hit the Ball Twice"]:type==="No Ball"?["Run Out","Obstructing the Field","Hit the Ball Twice"]:["Bowled","Caught","LBW","Run Out","Stumped","Hit Wicket","Obstructing the Field","Hit the Ball Twice"];
+ const prior=dismissal.value;dismissal.innerHTML=allowed.map(x=>'<option>'+x+'</option>').join("");if(allowed.includes(prior))dismissal.value=prior;
+}
+function applyDeliveryCombination(){
+ const sel=document.getElementById("deliveryCombination"),o=sel._combos?.[+sel.value];if(!o)return;
+ document.getElementById("deliveryBatRuns").value=o.batter;
+ document.getElementById("deliveryExtraRuns").value=o.extra;
+ document.getElementById("deliveryExtraType").value=o.extraType;
+}
 function toggleWicketFields(){const box=document.getElementById("wicketFields");if(box)box.classList.toggle("hidden",document.getElementById("deliveryWicket").value!=="Yes")}
 function recordDelivery(){
- let type=document.getElementById("deliveryType").value;
- let batter=Math.max(0,Math.min(6,+document.getElementById("deliveryBatRuns").value||0));
- let extraRuns=Math.max(0,Math.min(6,+document.getElementById("deliveryExtraRuns").value||0));
+ updateDeliveryOptions();
+ const type=document.getElementById("deliveryType").value,combo=document.getElementById("deliveryCombination"),choice=combo._combos?.[+combo.value];
+ if(!choice){alert("Please select a valid run combination.");return}
+ let batter=choice.batter,extraRuns=choice.extra,extraType=choice.extraType;
  let hasWicket=document.getElementById("deliveryWicket").value==="Yes";
- let dismissal=document.getElementById("deliveryDismissal").value;
- let dismissed=document.getElementById("deliveryDismissed").value;
- if(type==="Wide"&&batter>0){alert("Wide par bat runs nahi hote. Completed wide runs Extra runs mein select karein.");return}
- if((type==="Bye"||type==="Leg Bye")&&batter>0){alert("Bye/Leg-bye mein bat runs 0 rakhein; total runs Extra runs mein select karein.");return}
+ let dismissal=document.getElementById("deliveryDismissal").value,dismissed=document.getElementById("deliveryDismissed").value;
  if(hasWicket&&!dismissed){alert("Please select the dismissed batter.");return}
  if(hasWicket&&![state.striker,state.non].includes(dismissed)){alert("Select the striker or non-striker as the dismissed batter.");return}
  if(hasWicket&&dismissedPlayers().has(dismissed)){alert("This player is already out and cannot be dismissed again.");return}
  if(hasWicket&&dismissed===state.non&&["Bowled","Caught","LBW","Stumped","Hit Wicket"].includes(dismissal)){alert("This dismissal applies to the striker, not the non-striker. For a non-striker wicket, select Run Out (or another legally applicable dismissal).");return}
  if(hasWicket&&isFreeHitActive()&&!CricketScoringRules.freeHitDismissalAllowed(dismissal)){alert("Free Hit: only Run Out, Obstructing the Field or Hit the Ball Twice are allowed.");return}
- if(hasWicket&&dismissal==="Run Out"&&![state.striker,state.non].includes(dismissed)){alert("Dismissed batter must be the striker or non-striker.");return}
- if(type==="Wide"&&hasWicket&&["Bowled","Caught","LBW","Hit Wicket"].includes(dismissal)){alert("This dismissal is not available on a Wide. Stumped, Run Out, Obstructing the Field or Hit the Ball Twice may be recorded.");return}
- if(type==="No Ball"&&hasWicket&&!["Run Out","Obstructing the Field","Hit the Ball Twice"].includes(dismissal)){alert("On a No-ball, only Run Out, Obstructing the Field or Hit the Ball Twice can be recorded in this scorer.");return}
- let before=legalCount(),legal=!["Wide","No Ball"].includes(type);
- let penalty=(type==="Wide"||type==="No Ball")?1:0;
- let totalExtra=extraRuns+penalty;
- let completedRuns=batter+extraRuns;
- let item={batter,extra:totalExtra,type,legal,wicket:hasWicket,dismissed:hasWicket?dismissed:"",dismissal:hasWicket?dismissal:""};
+ if(type==="Wide"&&hasWicket&&["Bowled","Caught","LBW","Hit Wicket"].includes(dismissal)){alert("This dismissal is not available on a Wide.");return}
+ if(type==="No Ball"&&hasWicket&&!["Run Out","Obstructing the Field","Hit the Ball Twice"].includes(dismissal)){alert("On a No-ball, only Run Out, Obstructing the Field or Hit the Ball Twice can be recorded.");return}
+ let before=legalCount(),legal=!["Wide","No Ball"].includes(type),penalty=(type==="Wide"||type==="No Ball")?1:0;
+ let totalExtra=extraRuns+penalty,completedRuns=batter+extraRuns;
+ let item={batter,extra:totalExtra,type,extraType,legal,wicket:hasWicket,dismissed:hasWicket?dismissed:"",dismissal:hasWicket?dismissal:""};
  if(!record(item))return;
  const nextBatters=CricketScoringRules.advanceBatters(state.striker,state.non,completedRuns,legal,before,hasWicket?dismissed:"");state.striker=nextBatters.striker;state.non=nextBatters.non;
- document.getElementById("deliveryBatRuns").value=0;
- document.getElementById("deliveryExtraRuns").value="0";
- document.getElementById("deliveryWicket").value="No";
- document.getElementById("deliveryType").value="Legal";
- toggleWicketFields();setBatRuns(0);
+ document.getElementById("deliveryWicket").value="No";document.getElementById("deliveryType").value="Legal";updateDeliveryOptions();toggleWicketFields();
  persist();if(state.syncUrl)syncNow();
 }
 function addBall(r){let before=legalCount();if(!record({batter:r,extra:0,type:"None",legal:true,wicket:false}))return;const nextBatters=CricketScoringRules.advanceBatters(state.striker,state.non,r,true,before,"");state.striker=nextBatters.striker;state.non=nextBatters.non;persist();if(state.syncUrl)syncNow()}
@@ -298,5 +313,5 @@ async function syncNow(){if(!state.syncUrl){alert("Add your Apps Script Web App 
 document.getElementById("matchSelect").addEventListener("change",e=>{state.selectedMatch=e.target.value;state.innings=1;fillSetup();persist()});
 document.getElementById("innings").addEventListener("change",e=>{state.innings=+e.target.value;fillSetup();persist()});
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(()=>{});
-fillSetup();render();updateSyncBadge();document.getElementById("tournamentSubtitle").textContent=(state.tournamentName||"Cricket Tournament")+" • "+state.teams.length+" teams • "+(state.defaultOvers||10)+" overs default";window.switchTab=switchTab;
+fillSetup();updateDeliveryOptions();render();updateSyncBadge();document.getElementById("tournamentSubtitle").textContent=(state.tournamentName||"Cricket Tournament")+" • "+state.teams.length+" teams • "+(state.defaultOvers||10)+" overs default";window.switchTab=switchTab;
 </script></body></html>
