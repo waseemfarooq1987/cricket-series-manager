@@ -50,16 +50,17 @@
   if(bowled>=quota)return {allowed:false,reason:"Bowler ka maximum quota ("+quota+" overs) complete hai."};
   return {allowed:true,reason:""};
  }
- function chaseStatus(firstRuns,secondRuns,secondWickets,secondLegalBalls,maxOvers){
-  if(secondRuns>firstRuns)return {complete:true,result:"Chasing team won by "+(10-(secondWickets||0))+" wickets"};
-  if((secondWickets||0)>=10||(secondLegalBalls||0)>=(maxOvers||10)*6){
+ function chaseStatus(firstRuns,secondRuns,secondWickets,secondLegalBalls,maxOvers,maxWickets){
+  const wicketLimit=Number.isFinite(maxWickets)?Math.max(0,Math.min(10,maxWickets)):10;
+  if(secondRuns>firstRuns)return {complete:true,result:"Chasing team won by "+(wicketLimit-(secondWickets||0))+" wickets"};
+  if((secondWickets||0)>=wicketLimit||(secondLegalBalls||0)>=(maxOvers||10)*6){
    if(secondRuns===firstRuns)return {complete:true,result:"Match tied"};
    return {complete:true,result:"Defending team won by "+(firstRuns-secondRuns)+" runs"};
   }
   return {complete:false,result:""};
  }
  function currentOverDeliveries(deliveries){const a=deliveries||[];let legal=0,start=0;for(let i=0;i<a.length;i++){if(isLegalBall(a[i])&&++legal%6===0)start=i+1}return a.slice(start)}
- function inningsCanContinue(wickets,legalBalls,maxOvers){return (wickets||0)<10&&(legalBalls||0)<(maxOvers||10)*6}
+ function inningsCanContinue(wickets,legalBalls,maxOvers,maxWickets){const limit=Number.isFinite(maxWickets)?Math.max(0,Math.min(10,maxWickets)):10;return (wickets||0)<limit&&(legalBalls||0)<(maxOvers||10)*6}
  function inningsSummary(deliveries){const a=deliveries||[];return {total:a.reduce((s,b)=>s+deliveryTotal(b),0),wickets:a.filter(b=>b.wicket).length,legalBalls:a.filter(isLegalBall).length,batterRuns:a.reduce((s,b)=>s+(b.batter||0),0),extras:a.reduce((s,b)=>s+(b.extra||0),0),bowlerRuns:a.reduce((s,b)=>s+bowlerRunsConceded(b),0),bowlerWickets:bowlerWickets(a),batterBallsFaced:a.filter(b=>batterFacedBall(b.type)).length}}
 
  function tournamentStats(matches,deliveries,teams,defaultOvers){
