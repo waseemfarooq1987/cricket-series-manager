@@ -84,7 +84,7 @@
     a.nrrAvailable=true;b.nrrAvailable=true;
    }
    const result=String(m.result||"").trim();
-   if(/\\btied\\b/i.test(result)){a.tied++;b.tied++;a.points++;b.points++}
+   if(result.toLowerCase().includes("tied")){a.tied++;b.tied++;a.points++;b.points++}
    else if(result.startsWith(m.a+" won")){a.won++;b.lost++;a.points+=2}
    else if(result.startsWith(m.b+" won")){b.won++;a.lost++;b.points+=2}
   }
