@@ -19,7 +19,7 @@
  }
  function batterFacedBall(type){return type!=="Wide"}
  function deliveryTotal(ball){return typeof ball.total==="number"?ball.total:(ball.batter||0)+(ball.extra||0)}
- function bowlerRunsConceded(ball){return ball.type==="Bye"||ball.type==="Leg Bye"?0:deliveryTotal(ball)}
+ function bowlerRunsConceded(ball){if(ball.type==="Bye"||ball.type==="Leg Bye")return 0;if(ball.type==="No Ball"&&(ball.extraType==="Bye"||ball.extraType==="Leg Bye"))return 1;return deliveryTotal(ball)}
  function bowlerWickets(deliveries){return (deliveries||[]).filter(ball=>ball.wicket&&bowlerWicketCredited(ball.dismissal)).length}
  function shouldSwapEnds(completed,legal,legalBallsBefore){const oddRuns=Math.abs(completed||0)%2===1;const overEnd=!!legal&&(legalBallsBefore+1)%6===0;return oddRuns!==overEnd}
  function advanceBatters(striker,non,completed,legal,legalBallsBefore,dismissed){
