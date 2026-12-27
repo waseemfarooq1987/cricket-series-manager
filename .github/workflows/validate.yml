@@ -29,3 +29,9 @@ jobs:
         run: node --check < Code.gs
       - name: Run cricket scoring rule tests
         run: node --test tests/*.test.js
+      - name: Install browser test dependencies
+        run: npm install
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run desktop and mobile browser tests
+        run: npm run test:e2e
