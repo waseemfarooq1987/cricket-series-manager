@@ -184,3 +184,16 @@ test("player career stats calculate batting average strike rate and bowling econ
  assert.equal(p.strikeRate,10/3*100);
  assert.equal(q.bowlingRuns,11);assert.equal(q.bowlingBalls,2);assert.equal(q.wickets,1);assert.equal(q.economy,33);
 });
+
+
+test("historical completed result without deliveries still counts in points table but has no NRR",()=>{
+ const matches=[{id:"old",a:"NKN Tigers",b:"Jaipur Superkings",completed:true,result:"NKN Tigers won by 29 runs"}];
+ const rows=rules.tournamentStats(matches,[],["NKN Tigers","Jaipur Superkings"],10).standings;
+ const winner=rows.find(x=>x.team==="NKN Tigers"),loser=rows.find(x=>x.team==="Jaipur Superkings");
+ assert.equal(winner.played,1);assert.equal(winner.won,1);assert.equal(winner.points,2);assert.equal(winner.nrrAvailable,false);
+ assert.equal(loser.played,1);assert.equal(loser.lost,1);assert.equal(loser.points,0);assert.equal(loser.nrrAvailable,false);
+});
+test("completed tie without deliveries awards one point each",()=>{
+ const rows=rules.tournamentStats([{id:"t",a:"A",b:"B",completed:true,result:"Match tied"}],[],["A","B"],10).standings;
+ assert.equal(rows.find(x=>x.team==="A").points,1);assert.equal(rows.find(x=>x.team==="B").points,1);
+});
