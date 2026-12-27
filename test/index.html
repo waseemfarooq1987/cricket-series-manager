@@ -162,14 +162,15 @@ function refreshActivePlayerOptions(){
  for(const id of Object.keys(vals)){const el=document.getElementById(id);if(el&&[...el.options].some(o=>o.value===vals[id]))el.value=vals[id];}
 }
 function fillSetup(){
- let ms=document.getElementById("matchSelect");ms.innerHTML=state.matches.map(m=>`<option value="${m.id}">${m.id}: ${m.a} vs ${m.b}</option>`).join("");ms.value=state.selectedMatch;
+ const setHTML=(id,html)=>{const el=document.getElementById(id);if(el)el.innerHTML=html};
+ let ms=document.getElementById("matchSelect");if(ms){ms.innerHTML=state.matches.map(m=>`<option value="${m.id}">${m.id}: ${m.a} vs ${m.b}</option>`).join("");ms.value=state.selectedMatch;}
  let m=state.matches.find(x=>x.id===state.selectedMatch)||state.matches[0];if(m){state.battingTeam=+state.innings===1?m.a:m.b;state.bowlingTeam=+state.innings===1?m.b:m.a}else{state.battingTeam="";state.bowlingTeam=""}
  playerSelect("striker",state.battingTeam);playerSelect("non",state.battingTeam);playerSelect("dismissed",state.battingTeam);playerSelect("deliveryDismissed",state.battingTeam);playerSelect("bowler",state.bowlingTeam);
  document.getElementById("striker").value=state.striker;document.getElementById("non").value=state.non;document.getElementById("bowler").value=state.bowler;
  document.getElementById("innings").value=state.innings;
  const teamOpts=state.teams.map(t=>`<option value="${t}"></option>`).join("");const dl=document.getElementById("teamNameOptions");if(dl)dl.innerHTML=teamOpts;const rt=document.getElementById("removeTeamSelect");if(rt)rt.innerHTML=state.teams.map(t=>`<option value="${t}">${t}</option>`).join("");const rp=document.getElementById("removePlayerSelect");if(rp)rp.innerHTML=state.players.map(p=>`<option value="${p[1]}|||${p[0]}">${p[0]} — ${p[1]}</option>`).join("");
- document.getElementById("fixtureA").innerHTML=state.teams.map(t=>`<option>${t}</option>`).join("");
- document.getElementById("fixtureB").innerHTML=state.teams.map(t=>`<option>${t}</option>`).join("");
+ setHTML("fixtureA",state.teams.map(t=>`<option>${t}</option>`).join(""));
+ setHTML("fixtureB",state.teams.map(t=>`<option>${t}</option>`).join(""));
  document.getElementById("fixtureOvers").value=state.defaultOvers;
  document.getElementById("tournamentName").value=state.tournamentName;
  document.getElementById("tournamentFormat").value=state.tournamentFormat;
@@ -258,7 +259,7 @@ function bulkUploadRoster(){if(state.archived){alert("Archived tournament is rea
 function removeSelectedPlayer(){if(state.archived){alert("Archived tournament is read-only.");return}const value=document.getElementById("removePlayerSelect").value;if(!value){alert("Player select karein.");return}const [team,name]=value.split("|||");if(!confirm("Remove "+name+" from "+team+" roster? Existing scorecard history will remain."))return;state.players=state.players.filter(p=>!(p[0]===name&&p[1]===team));delete state.playerDetails?.[team+"|"+name];if(state.striker===name)state.striker="";if(state.non===name)state.non="";if(state.bowler===name)state.bowler="";persist();fillSetup()}
 function removeSelectedTeam(){if(state.archived){alert("Archived tournament is read-only.");return}const team=document.getElementById("removeTeamSelect").value;if(!team){alert("Team select karein.");return}if(state.matches.some(m=>m.a===team||m.b===team)){if(!confirm(team+" fixtures/match records exist. Team roster se remove hogi, lekin existing fixtures aur score history preserve rahegi. Continue?"))return}else if(!confirm("Remove team "+team+" and all its players?"))return;const names=state.players.filter(p=>p[1]===team).map(p=>p[0]);state.players=state.players.filter(p=>p[1]!==team);state.teams=state.teams.filter(t=>t!==team);for(const n of names)delete state.playerDetails?.[team+"|"+n];persist();fillSetup()}
 function removeDummyPlayers(){if(state.archived){alert("Archived tournament is read-only. Reactivate it first.");return}const dummies=state.players.filter(p=>/^dummy\\s+\\d+$/i.test(String(p[0]||"")));if(!dummies.length){alert("No placeholder players found.");return}if(!confirm("Remove "+dummies.length+" placeholder player(s) from roster? Existing delivery history will remain unchanged."))return;state.players=state.players.filter(p=>!/^dummy\\s+\\d+$/i.test(String(p[0]||"")));for(const p of dummies){delete state.playerDetails?.[p[1]+"|"+p[0]];if(state.striker===p[0])state.striker="";if(state.non===p[0])state.non="";if(state.bowler===p[0])state.bowler=""}persist();fillSetup();alert(dummies.length+" placeholder player(s) removed from roster. Historical deliveries were kept.")}
-function renderRoster(){document.getElementById("roster").innerHTML=state.teams.map(t=>`<h3 style="font-size:13px">${t}</h3><div class="muted">${state.players.filter(p=>p[1]===t).map(p=>{let d=(state.playerDetails||{})[t+"|"+p[0]]||{};return p[0]+(d.role?" ("+d.role+")":"")+(d.jersey?" #"+d.jersey:"")}).join(" • ")}</div>`).join("")}
+function renderRoster(){const host=document.getElementById("roster");if(!host)return;host.innerHTML=state.teams.map(t=>`<h3 style="font-size:13px">${t}</h3><div class="muted">${state.players.filter(p=>p[1]===t).map(p=>{let d=(state.playerDetails||{})[t+"|"+p[0]]||{};return p[0]+(d.role?" ("+d.role+")":"")+(d.jersey?" #"+d.jersey:"")}).join(" • ")}</div>`).join("")}
 function switchTab(id){
  const target=document.getElementById(id);
  if(!target) return;
