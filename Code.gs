@@ -89,6 +89,9 @@ function syncTournamentArchives_(payload) {
       if (current === null) throw new Error("INVALID_REMOTE_REVISION for " + p.id + ". Repair the archive index before syncing.");
       if (p.baseRevision !== current) throw new Error("REVISION_CONFLICT for " + p.id + ": client base " + p.baseRevision + ", server current " + current + ". Refresh and reconcile before syncing.");
       p.nextRevision = current + 1;
+      // Every committed revision gets fresh tabs, even when the JSON snapshot is identical.
+      // This prevents a failed retry from clearing the currently indexed archive in place.
+      p.prefix = "Archive_" + p.key + "_r" + p.nextRevision + "_" + p.checksum.slice(0,12) + "_";
     });
     prepared.forEach(function(p) {
       var d=p.data, details=d.playerDetails||{}, chunks=[["Chunk number","JSON data"]];
