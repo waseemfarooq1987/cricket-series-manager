@@ -159,6 +159,7 @@ function readArchiveIndex_(ss) {
   if(!sh||sh.getLastRow()<2)return out;
   sh.getRange(2,1,sh.getLastRow()-1,Math.max(7,sh.getLastColumn())).getValues().forEach(function(r){
     var id=String(r[0]||""); if(!id)return;
+    if(Object.prototype.hasOwnProperty.call(out,id)) throw new Error("Duplicate tournament ID in archive index: " + id);
     out[id]={id:id,name:String(r[1]||"Tournament"),archived:!!r[2],updatedAt:r[3]||new Date(),deliveries:Number(r[4])||0,storageKey:String(r[5]||""),revision:parseArchiveRevision_(r[6])};
   });
   return out;
