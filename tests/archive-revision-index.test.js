@@ -31,3 +31,21 @@ test("invalid, negative and fractional revisions fail closed", () => {
 test("sync path explicitly rejects corrupt remote index revisions", () => {
   assert.match(code, /if \(current === null\) throw new Error\("INVALID_REMOTE_REVISION/);
 });
+
+test("duplicate tournament IDs in the cloud index are rejected", () => {
+  const readerStart = code.indexOf("function readArchiveIndex_(ss) {");
+  const readerEnd = code.indexOf("\nfunction writeManaged_(ss", readerStart);
+  assert.ok(readerStart >= 0 && readerEnd > readerStart, "archive index reader must exist");
+  const readerSource = code.slice(readerStart, readerEnd);
+  const readArchiveIndex = vm.runInNewContext(parserSource + "\n" + readerSource + "\nreadArchiveIndex_");
+  const rows = [
+    ["T1", "First", false, new Date(), 0, "Archive_one", 1],
+    ["T1", "Duplicate", false, new Date(), 0, "Archive_two", 1]
+  ];
+  const sheet = { getLastRow: () => 3, getLastColumn: () => 7, getRange: () => ({ getValues: () => rows }) };
+  assert.throws(() => readArchiveIndex({ getSheetByName: () => sheet }), /Duplicate tournament ID/);
+});
+
+test("all existing remote revisions are validated before archive writes", () => {
+  assert.match(code, /Object\.keys\(merged\)\.forEach\(function\(id\)\{if\(merged\[id\]\.revision===null\)/);
+});
