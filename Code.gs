@@ -82,6 +82,7 @@ function syncTournamentArchives_(payload) {
 
     // Preserve records already present in the remote index; update only IDs in this payload.
     var merged = readArchiveIndex_(ss), now = new Date();
+    Object.keys(merged).forEach(function(id){if(merged[id].revision===null)throw new Error("INVALID_REMOTE_REVISION for " + id + ". Repair the archive index before syncing.");});
     // Check the whole batch before the first write; stale clients must refresh.
     prepared.forEach(function(p) {
       var current = merged[p.id] ? merged[p.id].revision : 0;
