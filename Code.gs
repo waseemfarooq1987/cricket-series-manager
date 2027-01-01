@@ -40,7 +40,7 @@ function doGet(e) {
       var index = ss.getSheetByName("Tournament Archive");
       if (!index || index.getLastRow() < 2) return json_({ok:true,tournaments:[]});
       var rows = index.getRange(2,1,index.getLastRow()-1,Math.max(7,index.getLastColumn())).getValues();
-      return json_({ok:true,tournaments:rows.map(function(r){return {id:String(r[0]),name:String(r[1]),archived:!!r[2],updatedAt:String(r[3]),deliveries:Number(r[4])||0,revision:Number(r[6])||0};})});
+      return json_({ok:true,tournaments:rows.map(function(r){return {id:String(r[0]),name:String(r[1]),archived:!!r[2],updatedAt:String(r[3]),deliveries:Number(r[4])||0,revision:parseArchiveRevision_(r[6])};})});
     }
     if (action === "getTournament") return getTournamentArchive_(ss, String((e.parameter && e.parameter.id) || ""));
     var sh = ss.getSheetByName("AppData");
@@ -84,7 +84,8 @@ function syncTournamentArchives_(payload) {
     var merged = readArchiveIndex_(ss), now = new Date();
     // Check the whole batch before the first write; stale clients must refresh.
     prepared.forEach(function(p) {
-      var current = merged[p.id] ? Number(merged[p.id].revision)||0 : 0;
+      var current = merged[p.id] ? merged[p.id].revision : 0;
+      if (current === null) throw new Error("INVALID_REMOTE_REVISION for " + p.id + ". Repair the archive index before syncing.");
       if (p.baseRevision !== current) throw new Error("REVISION_CONFLICT for " + p.id + ": client base " + p.baseRevision + ", server current " + current + ". Refresh and reconcile before syncing.");
       p.nextRevision = current + 1;
     });
@@ -136,7 +137,7 @@ function getTournamentArchive_(ss,id) {
   var data;
   try { data=JSON.parse(snapshot); } catch(e) { return json_({ok:false,error:"Archive JSON is invalid. Restore cancelled."}); }
   var revision=0;
-  if(index&&index.getLastRow()>1){var ix=index.getRange(2,1,index.getLastRow()-1,Math.max(7,index.getLastColumn())).getValues();for(var ri=0;ri<ix.length;ri++){if(String(ix[ri][0])===id){revision=Number(ix[ri][6])||0;break;}}}
+  if(index&&index.getLastRow()>1){var ix=index.getRange(2,1,index.getLastRow()-1,Math.max(7,index.getLastColumn())).getValues();for(var ri=0;ri<ix.length;ri++){if(String(ix[ri][0])===id){revision=parseArchiveRevision_(ix[ri][6]);break;}}}
   return json_({ok:true,tournament:{id:id,name:String(meta[0][1]),archived:meta[0][2]===true,revision:revision,data:data}});
 }
 
@@ -148,12 +149,17 @@ function sha256Hex_(value) {
   var bytes=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,String(value),Utilities.Charset.UTF_8);
   return bytes.map(function(b){var v=(b+256)%256;return (v<16?"0":"")+v.toString(16);}).join("");
 }
+function parseArchiveRevision_(value) {
+  if (value === null || value === undefined || (typeof value === "string" && !value.trim())) return 0;
+  var n = Number(value);
+  return Number.isInteger(n) && n >= 0 ? n : null;
+}
 function readArchiveIndex_(ss) {
   var sh=ss.getSheetByName("Tournament Archive"), out=Object.create(null);
   if(!sh||sh.getLastRow()<2)return out;
   sh.getRange(2,1,sh.getLastRow()-1,Math.max(7,sh.getLastColumn())).getValues().forEach(function(r){
     var id=String(r[0]||""); if(!id)return;
-    out[id]={id:id,name:String(r[1]||"Tournament"),archived:!!r[2],updatedAt:r[3]||new Date(),deliveries:Number(r[4])||0,storageKey:String(r[5]||""),revision:Number(r[6])||0};
+    out[id]={id:id,name:String(r[1]||"Tournament"),archived:!!r[2],updatedAt:r[3]||new Date(),deliveries:Number(r[4])||0,storageKey:String(r[5]||""),revision:parseArchiveRevision_(r[6])};
   });
   return out;
 }
