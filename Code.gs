@@ -91,7 +91,7 @@ function syncTournamentArchives_(payload) {
       p.nextRevision = current + 1;
       // Every committed revision gets fresh tabs, even when the JSON snapshot is identical.
       // This prevents a failed retry from clearing the currently indexed archive in place.
-      p.prefix = "Archive_" + p.key + "_r" + p.nextRevision + "_" + p.checksum.slice(0,12) + "_";
+      p.prefix = archiveStoragePrefix_(p.key, p.nextRevision, p.checksum);
     });
     prepared.forEach(function(p) {
       var d=p.data, details=d.playerDetails||{}, chunks=[["Chunk number","JSON data"]];
@@ -148,6 +148,9 @@ function getTournamentArchive_(ss,id) {
 function archiveKey_(id) {
   var clean=String(id).replace(/[^A-Za-z0-9_-]/g,"").slice(0,24)||"id";
   return clean+"_"+sha256Hex_(String(id)).slice(0,16);
+}
+function archiveStoragePrefix_(key, revision, checksum) {
+  return "Archive_" + key + "_r" + revision + "_" + String(checksum).slice(0,12) + "_";
 }
 function sha256Hex_(value) {
   var bytes=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,String(value),Utilities.Charset.UTF_8);
