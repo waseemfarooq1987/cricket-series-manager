@@ -53,9 +53,9 @@ test("all existing remote revisions are validated before archive writes", () => 
 
 test("each next revision uses a distinct storage namespace even for identical snapshots", () => {
   const helperStart = code.indexOf("function archiveStoragePrefix_(key, revision, checksum) {");
-  const helperEnd = code.indexOf("\\nfunction sha256Hex_", helperStart);
+  const helperEnd = code.indexOf("\nfunction sha256Hex_", helperStart);
   assert.ok(helperStart >= 0 && helperEnd > helperStart, "storage namespace helper must exist");
-  const helper = vm.runInNewContext(code.slice(helperStart, helperEnd) + "\\narchiveStoragePrefix_");
+  const helper = vm.runInNewContext(code.slice(helperStart, helperEnd) + "\narchiveStoragePrefix_");
   const oldPrefix = helper("T1", 4, "abcdef1234567890");
   const nextPrefix = helper("T1", 5, "abcdef1234567890");
   assert.notEqual(nextPrefix, oldPrefix);
