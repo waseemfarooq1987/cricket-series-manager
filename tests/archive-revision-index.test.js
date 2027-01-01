@@ -49,3 +49,12 @@ test("duplicate tournament IDs in the cloud index are rejected", () => {
 test("all existing remote revisions are validated before archive writes", () => {
   assert.match(code, /Object\.keys\(merged\)\.forEach\(function\(id\)\{if\(merged\[id\]\.revision===null\)/);
 });
+
+
+test("each next revision uses a distinct storage namespace even for identical snapshots", () => {
+  const oldPrefix = "Archive_" + "T1" + "_r" + 4 + "_" + "abcdef123456" + "_";
+  const nextPrefix = "Archive_" + "T1" + "_r" + 5 + "_" + "abcdef123456" + "_";
+  assert.notEqual(nextPrefix, oldPrefix);
+  assert.match(code, /p\.prefix = "Archive_" \+ p\.key \+ "_r" \+ p\.nextRevision/);
+  assert.match(code, /fresh tabs, even when the JSON snapshot is identical/);
+});
