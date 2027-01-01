@@ -52,9 +52,13 @@ test("all existing remote revisions are validated before archive writes", () => 
 
 
 test("each next revision uses a distinct storage namespace even for identical snapshots", () => {
-  const oldPrefix = "Archive_" + "T1" + "_r" + 4 + "_" + "abcdef123456" + "_";
-  const nextPrefix = "Archive_" + "T1" + "_r" + 5 + "_" + "abcdef123456" + "_";
+  const helperStart = code.indexOf("function archiveStoragePrefix_(key, revision, checksum) {");
+  const helperEnd = code.indexOf("\\nfunction sha256Hex_", helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, "storage namespace helper must exist");
+  const helper = vm.runInNewContext(code.slice(helperStart, helperEnd) + "\\narchiveStoragePrefix_");
+  const oldPrefix = helper("T1", 4, "abcdef1234567890");
+  const nextPrefix = helper("T1", 5, "abcdef1234567890");
   assert.notEqual(nextPrefix, oldPrefix);
-  assert.match(code, /p\.prefix = "Archive_" \+ p\.key \+ "_r" \+ p\.nextRevision/);
-  assert.match(code, /fresh tabs, even when the JSON snapshot is identical/);
+  assert.equal(oldPrefix, "Archive_T1_r4_abcdef123456_");
+  assert.equal(nextPrefix, "Archive_T1_r5_abcdef123456_");
 });
