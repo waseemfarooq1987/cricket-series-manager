@@ -77,6 +77,7 @@ nav button{background:none;padding:8px 10px;font-size:11px;color:#667085}nav but
 </main>
 <nav id="bottomNav"><button type="button" class="active" data-tab="live">🏏 Live</button><button type="button" data-tab="scorecards">📋 Scorecard</button><button type="button" data-tab="series">🏆 Series</button><button type="button" data-tab="setup">⚙ Setup</button></nav>
 <script src="./scoring-rules.js"></script>
+<script src="./archive-revision-protocol.js"></script>
 <script>
 const initial={
  teams:["NKN Tigers","Jaipur Superkings"],
@@ -100,7 +101,7 @@ state.tournamentFormat=state.tournamentFormat||"custom";
 state.selectedMatch=state.matches.some(m=>m.id===state.selectedMatch)?state.selectedMatch:(state.matches[0]?.id||"");
 state.innings=Number(state.innings)===2?2:1;
 function tournamentSnapshot(){return {tournamentName:state.tournamentName,tournamentFormat:state.tournamentFormat,defaultOvers:state.defaultOvers,teams:state.teams,players:state.players,playerDetails:state.playerDetails,matches:state.matches,balls:state.balls,selectedMatch:state.selectedMatch,innings:state.innings,striker:state.striker,non:state.non,bowler:state.bowler,target:state.target,savedInnings:state.savedInnings,archived:!!state.archived}}
-function storeActiveTournament(){if(!state.tournaments)state.tournaments=[];let item=state.tournaments.find(x=>x.id===state.activeTournamentId);if(!item){item={id:state.activeTournamentId||"T"+Date.now(),name:state.tournamentName,updatedAt:new Date().toISOString(),data:{}};state.activeTournamentId=item.id;state.tournaments.push(item)}item.name=state.tournamentName;item.updatedAt=new Date().toISOString();item.archived=!!state.archived;item.data=tournamentSnapshot()}
+function storeActiveTournament(){if(!state.tournaments)state.tournaments=[];let item=state.tournaments.find(x=>String(x.id)===String(state.activeTournamentId));if(!item){item={id:state.activeTournamentId||"T"+Date.now(),name:state.tournamentName,updatedAt:new Date().toISOString(),archived:!!state.archived,baseRevision:0,data:{}};state.activeTournamentId=item.id;state.tournaments.push(item)}item.name=state.tournamentName;item.updatedAt=new Date().toISOString();item.archived=!!state.archived;item.data=tournamentSnapshot()}
 if(!Array.isArray(state.tournaments)||!state.tournaments.length){state.tournaments=[];state.activeTournamentId="T"+Date.now();state.archived=false;storeActiveTournament()}else{state.activeTournamentId=state.activeTournamentId||state.tournaments[0].id;let active=state.tournaments.find(x=>x.id===state.activeTournamentId);if(!active){active=state.tournaments[0];state.activeTournamentId=active.id}state.archived=!!active.archived}
 function persist(){storeActiveTournament();localStorage.setItem("cricketManager",JSON.stringify(state));["striker","non","bowler"].forEach(id=>{let el=document.getElementById(id);if(el)el.value=state[id]||""});updateSyncBadge();render()}
 function current(){return state.balls.filter(x=>x.match===state.selectedMatch&&x.innings===+state.innings)}
@@ -239,7 +240,7 @@ function leaderTable(){let data=tournamentData().players;if(!data.length)return"
   if(status)status.textContent=state.archived?"Archived tournament opened read-only.":"Tournament opened successfully.";
  }catch(err){if(status)status.textContent="Could not open tournament: "+(err?.message||String(err));}
 }
-function createTournament(){let name=document.getElementById("newTournamentName").value.trim();if(!name){alert("Enter tournament name first.");return}if(state.tournaments.some(t=>t.name.toLowerCase()===name.toLowerCase())){alert("A tournament with this name already exists.");return}storeActiveTournament();let id="T"+Date.now();state={...state,activeTournamentId:id,archived:false,tournamentName:name,tournamentFormat:"custom",defaultOvers:10,teams:state.teams.slice(),players:state.players.map(p=>p.slice()),playerDetails:{...state.playerDetails},matches:[],balls:[],selectedMatch:"",innings:1,striker:"",non:"",bowler:"",target:null,savedInnings:{}};state.tournaments.push({id,name,updatedAt:new Date().toISOString(),archived:false,data:tournamentSnapshot()});document.getElementById("newTournamentName").value="";persist();fillSetup();alert("New separate tournament created. Teams and player roster copied; fixtures and scores are empty.")}
+function createTournament(){let name=document.getElementById("newTournamentName").value.trim();if(!name){alert("Enter tournament name first.");return}if(state.tournaments.some(t=>t.name.toLowerCase()===name.toLowerCase())){alert("A tournament with this name already exists.");return}storeActiveTournament();let id="T"+Date.now();state={...state,activeTournamentId:id,archived:false,tournamentName:name,tournamentFormat:"custom",defaultOvers:10,teams:state.teams.slice(),players:state.players.map(p=>p.slice()),playerDetails:{...state.playerDetails},matches:[],balls:[],selectedMatch:"",innings:1,striker:"",non:"",bowler:"",target:null,savedInnings:{}};state.tournaments.push({id,name,updatedAt:new Date().toISOString(),archived:false,baseRevision:0,data:tournamentSnapshot()});document.getElementById("newTournamentName").value="";persist();fillSetup();alert("New separate tournament created. Teams and player roster copied; fixtures and scores are empty.")}
 function reactivateSelectedTournament(){let id=document.getElementById("tournamentSelect").value,item=state.tournaments.find(x=>x.id===id);if(!item){alert("Select a tournament first.");return}if(id!==state.activeTournamentId){selectTournament();item=state.tournaments.find(x=>x.id===id)}item.archived=false;state.archived=false;storeActiveTournament();persist();document.getElementById("archiveStatus").textContent="Tournament reactivated. Scoring is enabled."}
 function archiveCurrentTournament(){if(state.archived){alert("This tournament is already archived.");return}if(!confirm("Archive this tournament? Scoring will be locked, but its data will remain saved. You can reopen it later."))return;state.archived=true;persist();alert("Tournament archived. Create a new tournament or reopen an archived one.")}
 function saveTournamentSettings(){if(state.archived){alert("Archived tournament is read-only. Reactivate it first.");return}state.tournamentName=document.getElementById("tournamentName").value.trim()||"Cricket Tournament";state.tournamentFormat=document.getElementById("tournamentFormat").value;state.defaultOvers=Math.max(1,Math.min(50,+document.getElementById("defaultOvers").value||10));persist();alert("Tournament settings saved")}
@@ -257,12 +258,12 @@ async function restoreCloudTournament(){
  try{
   let r=await fetch(state.syncUrl+"?action=getTournament&id="+encodeURIComponent(id)+"&_="+Date.now()),j=await r.json();
   if(!j.ok||!j.tournament||!j.tournament.data)throw new Error(j.error||"Invalid archive response");
-  let t=j.tournament,d=t.data,cloudId=String(t.id||id),cloudName=String(t.name||d.tournamentName||"Restored tournament");
+  let t=j.tournament,d=t.data,restoredItem=CricketArchiveRevisionProtocol.cloudRestoreItem(t),cloudId=restoredItem.id,cloudName=restoredItem.name;
   if(!Array.isArray(d.teams)||!Array.isArray(d.players)||!Array.isArray(d.matches)||!Array.isArray(d.balls))throw new Error("Cloud archive data is incomplete.");
   storeActiveTournament();
   let existing=(state.tournaments||[]).find(x=>String(x.id)===cloudId);
   if(existing&&!confirm("This tournament already exists on this phone. Replace its local copy with the cloud backup?"))return;
-  let item={id:cloudId,name:cloudName,updatedAt:new Date().toISOString(),archived:!!t.archived,data:d};
+  let item={...restoredItem,name:cloudName,data:d};
   let tournaments=existing?(state.tournaments||[]).map(x=>String(x.id)===cloudId?item:x):[...(state.tournaments||[]),item];
   state={...initial,...d,tournaments,activeTournamentId:cloudId,syncUrl:state.syncUrl||"",archived:!!t.archived};
   state.teams=d.teams;state.players=d.players;state.matches=d.matches;state.balls=d.balls;
@@ -284,7 +285,36 @@ async function restoreCloudTournament(){
 }
 function saveSyncUrl(){state.syncUrl=document.getElementById("syncUrl").value.trim();persist();alert("Sync URL saved")}
 function updateSyncBadge(){let el=document.getElementById("syncBadge");if(!el)return;el.textContent=state.syncUrl?"SYNC ENABLED":"OFFLINE READY";el.className="pill"}
-async function syncNow(){if(!state.syncUrl){alert("Add your Apps Script Web App URL first.");return}let status=document.getElementById("syncStatus");status.textContent="Checking Apps Script archive support…";try{let cap=await fetch(state.syncUrl+"?action=capabilities&_="+Date.now());let cj=await cap.json();if(!cj.ok||cj.tournamentArchiveVersion!==1){status.textContent="Safe stop: this Apps Script deployment is not upgraded for tournament archives. No sync was sent, so existing Sheets tabs were not changed.";return}status.textContent="Syncing…";let res=await fetch(state.syncUrl,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"syncTournaments",activeTournamentId:state.activeTournamentId,tournaments:state.tournaments||[],syncedAt:new Date().toISOString()})});let j=await res.json();status.textContent=j.ok?("Synced "+(j.tournaments||0)+" tournament(s), "+(j.deliveries||0)+" deliveries to separate archive tabs."):"Sync failed: "+(j.error||"check Apps Script deployment permissions");}catch(e){status.textContent="Sync failed or offline. Data remains saved on this phone."}}
+async function syncNow(){
+ if(!state.syncUrl){alert("Add your Apps Script Web App URL first.");return}
+ let status=document.getElementById("syncStatus");
+ status.textContent="Checking Apps Script archive support and remote revisions…";
+ try{
+  let cap=await fetch(state.syncUrl+"?action=capabilities&_="+Date.now()),cj=await cap.json();
+  if(!cj.ok||cj.tournamentArchiveVersion!==2){status.textContent="Safe stop: this Apps Script deployment does not support revision-safe archive sync (version 2). No sync was sent.";return}
+  let listResponse=await fetch(state.syncUrl+"?action=listTournaments&_="+Date.now()),listJson=await listResponse.json();
+  if(!listJson.ok||!Array.isArray(listJson.tournaments))throw new Error("Could not read the current cloud archive revisions. No sync was sent.");
+  let prepared=CricketArchiveRevisionProtocol.prepareSyncBatch(state.tournaments||[],listJson.tournaments);
+  status.textContent="Revision check passed. Syncing "+prepared.length+" tournament(s)…";
+  let res=await fetch(state.syncUrl,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"syncTournaments",activeTournamentId:state.activeTournamentId,tournaments:prepared,syncedAt:new Date().toISOString()})});
+  let j=await res.json();
+  if(!j.ok){
+   if(String(j.error||"").includes("REVISION_CONFLICT")){status.textContent="REVISION CONFLICT: cloud data changed after the revision check. No local revision was advanced. Refresh cloud archive and reconcile before retrying.";return}
+   status.textContent="Sync failed: "+(j.error||"check Apps Script deployment permissions");return;
+  }
+  let updated=CricketArchiveRevisionProtocol.applySyncRevisions(prepared,j.revisions);
+  state.tournaments=updated;
+  storeActiveTournament();
+  localStorage.setItem("cricketManager",JSON.stringify(state));
+  status.textContent="SUCCESS — synced "+(j.tournaments||0)+" tournament(s), "+(j.deliveries||0)+" deliveries. Cloud revisions saved locally.";
+ }catch(e){
+  if(e&&e.code==="REVISION_CONFLICT"){
+   status.textContent="REVISION CONFLICT — "+(e.message||"Refresh cloud archive and reconcile local changes before syncing.")+" No sync request was sent.";
+  }else{
+   status.textContent="Sync stopped: "+(e?.message||String(e))+". If the server may already have committed, verify the cloud archive before retrying.";
+  }
+ }
+}
 document.getElementById("matchSelect").addEventListener("change",e=>{state.selectedMatch=e.target.value;state.innings=1;fillSetup();persist()});
 document.getElementById("innings").addEventListener("change",e=>{state.innings=+e.target.value;fillSetup();persist()});
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(()=>{});
